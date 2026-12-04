@@ -110,7 +110,7 @@ async function loadArchive(): Promise<ArchivePost[]> {
   return posts;
 }
 
-function getCooldownSourceIds(registry: LifecycleRegistry, nowMs: number): Set<string> {
+export function getCooldownSourceIds(registry: LifecycleRegistry, nowMs: number): Set<string> {
   const excluded = new Set(registry.active_galleries.flatMap((gallery) => gallery.source_ids));
   for (const gallery of registry.history) {
     const removedAtById = new Map(
@@ -269,7 +269,11 @@ export async function runPortfolio(now = new Date()): Promise<"APPROVED" | "NO_G
   }
 
   const snapshotPosts = sampled.map((post) => ({ source_id: post.source_id, body: post.body }));
-  const snapshotPayload = JSON.stringify(snapshotPosts);
+  const snapshotMaterial = sampled.map((post) => ({
+    source_id: post.source_id, title: post.title, created_at: post.created_at,
+    hashtags: post.hashtags, body: post.body,
+  }));
+  const snapshotPayload = JSON.stringify(snapshotMaterial);
   const snapshot: PortfolioSnapshot = {
     schema_version: "portfolio-snapshot-v1",
     repository_commit: process.env.GITHUB_SHA ?? execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
@@ -292,11 +296,22 @@ export async function runPortfolio(now = new Date()): Promise<"APPROVED" | "NO_G
   const prompt = promptTemplate.replace("{{SNAPSHOT}}", snapshotPrompt(sampled));
   const responseSchema = JSON.parse(await readFile(RESPONSE_SCHEMA_PATH, "utf8"));
   const providerDiagnostics: ProviderDiagnostic[] = [];
-  const output = await generateJson(prompt, responseSchema, {
-    runId: process.env.GITHUB_RUN_ID ?? randomUUID(),
-    stage: "PORTFOLIO",
-    onDiagnostic: (metric) => providerDiagnostics.push(metric),
-  }) as GeminiOutput;
+  let output: GeminiOutput;
+  try {
+    output = await generateJson(prompt, responseSchema, {
+      runId: process.env.GITHUB_RUN_ID ?? randomUUID(),
+      stage: "PORTFOLIO",
+      onDiagnostic: (metric) => providerDiagnostics.push(metric),
+    }) as GeminiOutput;
+  } catch (error) {
+    await writeJsonAtomically(join(ARTIFACT_DIR, "run-result.json"), {
+      status: "INCOMPLETE", input_snapshot: snapshot, gemini_output: null,
+      validation: { status: "NOT_RUN", structural: "NOT_RUN", semantic: "NOT_RUN", process: "NOT_RUN", findings: [] },
+      provider_diagnostics: providerDiagnostics,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    throw error;
+  }
 
   const structural = validateGeminiOutput(output);
   const findings: Array<{ check_id: string; severity: "ERROR" | "WARNING" | "INFO"; message: string }> = [];
