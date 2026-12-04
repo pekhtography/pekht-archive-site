@@ -1,24 +1,49 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { createPortfolioSnapshotFromArchive } from "./create-snapshot.ts";
-import { readPortfolioSnapshot } from "./snapshot.ts";
-import type { LifecycleRegistry } from "./lifecycle-registry.ts";
+import { stratifiedSample } from "../../src/lib/stratified-sample.ts";
 import { generateJson, type ProviderDiagnostic } from "../journal/provider.ts";
 import { validateGeminiOutput } from "./validation/gemini-output-validator.ts";
 import { validatePortfolioSemantics } from "./validation/semantic-validator.ts";
 import type { GeminiOutput, PortfolioSnapshot } from "./validation/types.ts";
 
 const ROOT = process.cwd();
+const ARCHIVE_DIR = join(ROOT, "src/content/archive");
 const CONFIG_PATH = join(ROOT, "src/portfolio-config.json");
 const REGISTRY_PATH = join(ROOT, "scripts/portfolio/lifecycle-registry.json");
 const PROMPT_PATH = join(ROOT, "scripts/portfolio/prompts/create-gallery.md");
 const RESPONSE_SCHEMA_PATH = join(ROOT, "scripts/portfolio/schemas/gemini-response.schema.json");
 const ARTIFACT_DIR = join(ROOT, "artifacts/portfolio");
+const TARGET_SAMPLE_SIZE = 1000;
+const COOLDOWN_DAYS = 60;
+const COOLDOWN_MS = COOLDOWN_DAYS * 24 * 60 * 60 * 1000;
 const ACTIVE_GALLERY_LIMIT = 6;
 
+type ArchivePost = {
+  source_id: string;
+  title: string;
+  body: string;
+  hashtags: string[];
+  image: string;
+  created_at: string;
+};
+type LifecyclePhoto = { source_id: string; removedFromExhibitionAt?: string };
+type ActiveGallery = {
+  gallery_id: string;
+  source_ids: string[];
+  created_at: string;
+  addedToExhibitionAt?: string;
+};
+type HistoryGallery = {
+  gallery_id: string;
+  source_ids: string[];
+  created_at: string;
+  replaced_at?: string;
+  removed_photos?: LifecyclePhoto[];
+};
+type LifecycleRegistry = { active_galleries: ActiveGallery[]; history: HistoryGallery[] };
 type PortfolioConfigItem = {
   id: string;
   source_ids: string[];
@@ -30,17 +55,83 @@ type PortfolioConfigItem = {
   curation?: Record<string, unknown>;
 };
 
-async function writeJsonAtomically(path: string, value: unknown): Promise<void> {
-  const temp = `${path}.${randomUUID()}.tmp`;
-  await writeFile(temp, JSON.stringify(value, null, 2) + "\n", "utf8");
-  await rename(temp, path);
+function unquote(value: string): string {
+  const trimmed = value.trim();
+  if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
+    try { return JSON.parse(trimmed); } catch { return trimmed.slice(1, -1); }
+  }
+  if (trimmed.startsWith("'") && trimmed.endsWith("'")) return trimmed.slice(1, -1);
+  return trimmed;
+}
+
+function parseFrontmatter(raw: string): { values: Record<string, string | string[]>; body: string } {
+  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+  if (!match) return { values: {}, body: raw.trim() };
+  const lines = match[1].split(/\r?\n/);
+  const values: Record<string, string | string[]> = {};
+  for (let i = 0; i < lines.length; i += 1) {
+    const field = lines[i].match(/^([A-Za-z0-9_]+):\s*(.*)$/);
+    if (!field) continue;
+    const [, key, rawValue] = field;
+    if (rawValue.trim() === "") {
+      const items: string[] = [];
+      let j = i + 1;
+      while (j < lines.length && /^\s+-\s*/.test(lines[j])) {
+        items.push(unquote(lines[j].replace(/^\s+-\s*/, "")));
+        j += 1;
+      }
+      if (items.length) { values[key] = items; i = j - 1; }
+      continue;
+    }
+    const value = rawValue.trim();
+    if (value.startsWith("[") && value.endsWith("]")) {
+      try { values[key] = JSON.parse(value.replace(/'/g, '"')); }
+      catch { values[key] = []; }
+    } else values[key] = unquote(value);
+  }
+  return { values, body: match[2].trim() };
+}
+
+async function loadArchive(): Promise<ArchivePost[]> {
+  const names = (await readdir(ARCHIVE_DIR)).filter((name) => name.endsWith(".md"));
+  const posts: ArchivePost[] = [];
+  for (const name of names) {
+    const raw = await readFile(join(ARCHIVE_DIR, name), "utf8");
+    const { values, body } = parseFrontmatter(raw);
+    posts.push({
+      source_id: name.replace(/\.md$/, ""),
+      title: String(values.title ?? name.replace(/\.md$/, "")),
+      body,
+      hashtags: Array.isArray(values.hashtags) ? values.hashtags.map(String) : [],
+      image: String(values.image ?? ""),
+      created_at: String(values.x_created_at ?? ""),
+    });
+  }
+  return posts;
+}
+
+function getCooldownSourceIds(registry: LifecycleRegistry, nowMs: number): Set<string> {
+  const excluded = new Set(registry.active_galleries.flatMap((gallery) => gallery.source_ids));
+  for (const gallery of registry.history) {
+    const removedAtById = new Map(
+      (gallery.removed_photos ?? []).map((photo) => [photo.source_id, photo.removedFromExhibitionAt]),
+    );
+    for (const sourceId of gallery.source_ids) {
+      const removedAt = removedAtById.get(sourceId) ?? gallery.replaced_at;
+      // Unknown retirement dates are excluded conservatively rather than re-used accidentally.
+      if (!removedAt || !Number.isFinite(Date.parse(removedAt)) || nowMs < Date.parse(removedAt) + COOLDOWN_MS) {
+        excluded.add(sourceId);
+      }
+    }
+  }
+  return excluded;
 }
 
 export function deriveCategoryCode(primaryFacet: string): string {
   const code = primaryFacet.normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, "-")
+    .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
   if (!code) throw new Error("PORTFOLIO_CATEGORY_INVALID: primary facet cannot produce a filter code.");
   return code;
@@ -60,6 +151,22 @@ function formatDateUTC(iso: string): string {
   return [date.getUTCDate(), date.getUTCMonth() + 1, date.getUTCFullYear()]
     .map((part, index) => String(part).padStart(index === 2 ? 4 : 2, "0"))
     .join("-");
+}
+
+function snapshotPrompt(posts: ArchivePost[]): string {
+  return posts.map((post) => [
+    `SOURCE_ID: ${post.source_id}`,
+    `DATE: ${post.created_at}`,
+    `TITLE: ${post.title}`,
+    `HASHTAGS: ${post.hashtags.join(" ")}`,
+    `TEXT:\n${post.body}`,
+  ].join("\n")).join("\n\n---\n\n");
+}
+
+async function writeJsonAtomically(path: string, value: unknown): Promise<void> {
+  const temp = `${path}.${randomUUID()}.tmp`;
+  await writeFile(temp, JSON.stringify(value, null, 2) + "\n", "utf8");
+  await rename(temp, path);
 }
 
 async function persistGallery(
@@ -143,68 +250,53 @@ async function persistGallery(
 }
 
 export async function runPortfolio(now = new Date()): Promise<"APPROVED" | "NO_GALLERY" | "INCOMPLETE"> {
+  if (!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not configured; Portfolio run stopped before provider request.");
   const nowIso = now.toISOString();
-  const repositoryCommit = process.env.GITHUB_SHA ??
-    execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  const nowMs = now.getTime();
+  const archive = await loadArchive();
+  const registry = JSON.parse(await readFile(REGISTRY_PATH, "utf8")) as LifecycleRegistry;
+  const config = JSON.parse(await readFile(CONFIG_PATH, "utf8")) as PortfolioConfigItem[];
+  const excluded = getCooldownSourceIds(registry, nowMs);
+  const eligible = archive.filter((post) => !excluded.has(post.source_id));
 
-  await mkdir(ARTIFACT_DIR, { recursive: true });
-  const snapshotPath = join(ARTIFACT_DIR, "input-snapshot.json");
-  await createPortfolioSnapshotFromArchive({
-    outputPath: snapshotPath,
-    now,
-    repositoryCommit,
-  });
-  const loaded = await readPortfolioSnapshot(snapshotPath);
-  const sourceSnapshot: PortfolioSnapshot = {
-    schema_version: loaded.input_snapshot.schema_version,
-    repository_commit: loaded.input_snapshot.repository_commit,
-    generated_at: loaded.input_snapshot.generated_at,
-    sampled_count: 1000,
-    content_sha256: loaded.input_snapshot.content_sha256,
-    posts: loaded.snapshot.posts.map((post) => ({
-      source_id: post.source_id,
-      body: post.body,
-    })),
+  if (eligible.length < TARGET_SAMPLE_SIZE) {
+    throw new Error(`PORTFOLIO_SNAPSHOT_INSUFFICIENT: expected at least ${TARGET_SAMPLE_SIZE} eligible posts, found ${eligible.length}. No Gemini request was made.`);
+  }
+
+  const sampled = stratifiedSample(eligible, TARGET_SAMPLE_SIZE);
+  if (sampled.length !== TARGET_SAMPLE_SIZE || new Set(sampled.map((post) => post.source_id)).size !== TARGET_SAMPLE_SIZE) {
+    throw new Error("PORTFOLIO_SNAPSHOT_INVALID: sampling did not produce 1,000 unique posts.");
+  }
+
+  const snapshotPosts = sampled.map((post) => ({ source_id: post.source_id, body: post.body }));
+  const snapshotPayload = JSON.stringify(snapshotPosts);
+  const snapshot: PortfolioSnapshot = {
+    schema_version: "portfolio-snapshot-v1",
+    repository_commit: process.env.GITHUB_SHA ?? execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
+    generated_at: nowIso,
+    sampled_count: TARGET_SAMPLE_SIZE,
+    content_sha256: createHash("sha256").update(snapshotPayload).digest("hex"),
+    posts: snapshotPosts,
   };
 
-  if (!process.env.GEMINI_API_KEY) {
-    await writeJsonAtomically(join(ARTIFACT_DIR, "run-result.json"), {
-      status: "INCOMPLETE", input_snapshot: loaded.input_snapshot, gemini_output: null,
-      validation: { status: "NOT_RUN", structural: "NOT_RUN", semantic: "NOT_RUN", process: "NOT_RUN", findings: [] },
-      provider_diagnostics: [], error: "GEMINI_API_KEY is not configured; no provider request was made.",
-    });
-    throw new Error("GEMINI_API_KEY is not configured; Portfolio stopped before provider request.");
-  }
+  await mkdir(ARTIFACT_DIR, { recursive: true });
+  await writeJsonAtomically(join(ARTIFACT_DIR, "input-snapshot.json"), {
+    ...snapshot,
+    posts: sampled.map((post) => ({
+      source_id: post.source_id, title: post.title, created_at: post.created_at,
+      hashtags: post.hashtags, body: post.body,
+    })),
+  });
 
   const promptTemplate = await readFile(PROMPT_PATH, "utf8");
-  const promptSnapshot = loaded.snapshot.posts.map((post) => [
-    `SOURCE_ID: ${post.source_id}`,
-    `X_ID: ${post.x_id}`,
-    `DATE: ${post.created_at}`,
-    `TITLE: ${post.title}`,
-    `IMAGE: ${post.image}`,
-    `HASHTAGS: ${post.hashtags.join(" ")}`,
-    `TEXT:\n${post.body}`,
-  ].join("\n")).join("\n\n---\n\n");
-  const prompt = promptTemplate.replace("{{SNAPSHOT}}", promptSnapshot);
+  const prompt = promptTemplate.replace("{{SNAPSHOT}}", snapshotPrompt(sampled));
   const responseSchema = JSON.parse(await readFile(RESPONSE_SCHEMA_PATH, "utf8"));
   const providerDiagnostics: ProviderDiagnostic[] = [];
-  let output: GeminiOutput;
-  try {
-    output = await generateJson(prompt, responseSchema, {
-      runId: process.env.GITHUB_RUN_ID ?? randomUUID(),
-      stage: "PORTFOLIO",
-      onDiagnostic: (metric) => providerDiagnostics.push(metric),
-    }) as GeminiOutput;
-  } catch (error) {
-    await writeJsonAtomically(join(ARTIFACT_DIR, "run-result.json"), {
-      status: "INCOMPLETE", input_snapshot: loaded.input_snapshot, gemini_output: null,
-      validation: { status: "NOT_RUN", structural: "NOT_RUN", semantic: "NOT_RUN", process: "NOT_RUN", findings: [] },
-      provider_diagnostics: providerDiagnostics,
-      error: error instanceof Error ? error.message : String(error),
-    });
-    throw error;
-  }
+  const output = await generateJson(prompt, responseSchema, {
+    runId: process.env.GITHUB_RUN_ID ?? randomUUID(),
+    stage: "PORTFOLIO",
+    onDiagnostic: (metric) => providerDiagnostics.push(metric),
+  }) as GeminiOutput;
 
   const structural = validateGeminiOutput(output);
   const findings: Array<{ check_id: string; severity: "ERROR" | "WARNING" | "INFO"; message: string }> = [];
@@ -214,7 +306,7 @@ export async function runPortfolio(now = new Date()): Promise<"APPROVED" | "NO_G
 
   if (!structural.ok) {
     await writeJsonAtomically(join(ARTIFACT_DIR, "run-result.json"), {
-      status: "INCOMPLETE", input_snapshot: loaded.input_snapshot, gemini_output: output,
+      status: "INCOMPLETE", input_snapshot: snapshot, gemini_output: output,
       validation: { status: "FAIL", structural: "FAIL", semantic: "NOT_RUN", process: "PASS", findings },
       provider_diagnostics: providerDiagnostics,
     });
@@ -223,31 +315,29 @@ export async function runPortfolio(now = new Date()): Promise<"APPROVED" | "NO_G
 
   if (output.gallery === null) {
     await writeJsonAtomically(join(ARTIFACT_DIR, "run-result.json"), {
-      status: "NO_GALLERY", input_snapshot: loaded.input_snapshot, gemini_output: output,
+      status: "NO_GALLERY", input_snapshot: snapshot, gemini_output: output,
       validation: { status: "PASS", structural: "PASS", semantic: "NOT_RUN", process: "PASS", findings },
       provider_diagnostics: providerDiagnostics,
     });
     return "NO_GALLERY";
   }
 
-  const semantic = validatePortfolioSemantics(output, sourceSnapshot);
+  const semantic = validatePortfolioSemantics(output, snapshot);
   if (!semantic.ok) {
     findings.push(...semantic.errors.map((message) => ({
       check_id: "SOURCE_GROUNDING", severity: "ERROR" as const, message,
     })));
     await writeJsonAtomically(join(ARTIFACT_DIR, "run-result.json"), {
-      status: "INCOMPLETE", input_snapshot: loaded.input_snapshot, gemini_output: output,
+      status: "INCOMPLETE", input_snapshot: snapshot, gemini_output: output,
       validation: { status: "FAIL", structural: "PASS", semantic: "FAIL", process: "PASS", findings },
       provider_diagnostics: providerDiagnostics,
     });
     return "INCOMPLETE";
   }
 
-  const registry = JSON.parse(await readFile(REGISTRY_PATH, "utf8")) as LifecycleRegistry;
-  const config = JSON.parse(await readFile(CONFIG_PATH, "utf8")) as PortfolioConfigItem[];
   const persisted = await persistGallery(output.gallery, registry, config, nowIso);
   await writeJsonAtomically(join(ARTIFACT_DIR, "run-result.json"), {
-    status: "APPROVED", gallery_id: persisted.galleryId, input_snapshot: loaded.input_snapshot,
+    status: "APPROVED", gallery_id: persisted.galleryId, input_snapshot: snapshot,
     gemini_output: output,
     validation: { status: "PASS", structural: "PASS", semantic: "PASS", process: "PASS", findings },
     provider_diagnostics: providerDiagnostics,
