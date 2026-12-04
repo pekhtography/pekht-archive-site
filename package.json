@@ -47,7 +47,8 @@
     "test:journal:sample": "tsx --test scripts/journal/stratified-sample.test.ts",
     "test:journal:layout": "tsx --test scripts/journal/layout-algorithm.test.ts",
     "test:journal:error-summary": "tsx --test scripts/journal/journal-error-summary.test.ts",
-    "journal:test": "tsx scripts/journal-testability-harness.ts"
+    "journal:test": "tsx scripts/journal-testability-harness.ts",
+    "portfolio": "tsx scripts/portfolio/orchestrator.ts"
   },
   "dependencies": {
     "@astrojs/react": "^5.0.2",

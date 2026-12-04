@@ -1,0 +1,129 @@
+{
+  "type": "OBJECT",
+  "properties": {
+    "gallery": {
+      "type": "OBJECT",
+      "nullable": true,
+      "properties": {
+        "source_ids": {
+          "type": "ARRAY",
+          "items": {
+            "type": "STRING"
+          }
+        },
+        "title": {
+          "type": "STRING"
+        },
+        "statement": {
+          "type": "STRING"
+        },
+        "facets": {
+          "type": "ARRAY",
+          "items": {
+            "type": "STRING"
+          }
+        },
+        "roles": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "source_id": {
+                "type": "STRING"
+              },
+              "role": {
+                "type": "STRING"
+              },
+              "operation": {
+                "type": "STRING"
+              },
+              "evidence": {
+                "type": "ARRAY",
+                "items": {
+                  "type": "OBJECT",
+                  "properties": {
+                    "quote": {
+                      "type": "STRING"
+                    },
+                    "interpretation": {
+                      "type": "STRING"
+                    }
+                  },
+                  "required": [
+                    "quote",
+                    "interpretation"
+                  ]
+                }
+              },
+              "necessity": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "source_id",
+              "role",
+              "operation",
+              "evidence",
+              "necessity"
+            ]
+          }
+        },
+        "composition_rationale": {
+          "type": "STRING"
+        },
+        "alternatives_considered": {
+          "type": "ARRAY",
+          "items": {
+            "type": "STRING"
+          }
+        },
+        "doubts": {
+          "type": "ARRAY",
+          "items": {
+            "type": "STRING"
+          }
+        }
+      },
+      "required": [
+        "source_ids",
+        "title",
+        "statement",
+        "facets",
+        "roles",
+        "composition_rationale",
+        "alternatives_considered",
+        "doubts"
+      ]
+    },
+    "test": {
+      "type": "OBJECT",
+      "properties": {
+        "decision": {
+          "type": "STRING",
+          "enum": [
+            "APPROVE",
+            "REJECT"
+          ]
+        },
+        "findings": {
+          "type": "ARRAY",
+          "items": {
+            "type": "STRING"
+          }
+        },
+        "revision_cycles": {
+          "type": "INTEGER"
+        }
+      },
+      "required": [
+        "decision",
+        "findings",
+        "revision_cycles"
+      ]
+    }
+  },
+  "required": [
+    "gallery",
+    "test"
+  ]
+}
