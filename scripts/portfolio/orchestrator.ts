@@ -11,6 +11,7 @@ import { validateGeminiOutput } from "./validation/gemini-output-validator.ts";
 import { validatePortfolioSemantics } from "./validation/semantic-validator.ts";
 import type { GeminiOutput, PortfolioSnapshot } from "./validation/types.ts";
 
+const ROOT = process.cwd();
 const CONFIG_PATH = join(ROOT, "src/portfolio-config.json");
 const REGISTRY_PATH = join(ROOT, "scripts/portfolio/lifecycle-registry.json");
 const PROMPT_PATH = join(ROOT, "scripts/portfolio/prompts/create-gallery.md");
