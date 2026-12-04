@@ -2,7 +2,7 @@ export type ValidationResult = { ok: true; errors: [] } | { ok: false; errors: s
 export type GeminiDecision = "APPROVE" | "REJECT";
 export type PortfolioRunStatus = "APPROVED" | "NO_GALLERY" | "INCOMPLETE";
 export type ValidationStatus = "PASS" | "FAIL" | "NOT_RUN";
-export type PortfolioStage = "PORTFOLIO";
+export type PortfolioStage = "DISCOVER" | "COMPOSE" | "TEST" | "REVISION" | "PORTFOLIO";
 export type ModelCallOutcome = "SUCCESS" | "FALLBACK" | "FAILED";
 export interface GeminiEvidence { quote: string; interpretation: string }
 export interface GeminiRole { source_id: string; role: string; operation: string; evidence: GeminiEvidence[]; necessity: string }
