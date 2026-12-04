@@ -40,7 +40,7 @@ export function isValidFilterCode(value: unknown): value is string {
 export function nextGalleryId(registry: LifecycleRegistry): string {
   const ids = [...registry.active_galleries, ...registry.history].map((gallery) => gallery.gallery_id);
   const next = ids.reduce((max, id) => {
-    const match = id.match(/^gallery-(\\d+)$/);
+    const match = id.match(/^gallery-(\d+)$/);
     return match ? Math.max(max, Number(match[1])) : max;
   }, 0) + 1;
   return `gallery-${String(next).padStart(3, "0")}`;
@@ -57,7 +57,7 @@ async function writeJsonAtomically(path: string, value: unknown): Promise<void> 
   const temp = `${path}.${randomUUID()}.tmp`;
   await mkdir(resolve(path, ".."), { recursive: true });
   try {
-    await writeFile(temp, JSON.stringify(value, null, 2) + "\\n", "utf8");
+    await writeFile(temp, JSON.stringify(value, null, 2) + "\n", "utf8");
     await rename(temp, path);
   } catch (error) {
     await rm(temp, { force: true });
@@ -70,7 +70,7 @@ function assertGalleryImagesExist(gallery: GeminiGallery, snapshot: PortfolioSna
   for (const sourceId of gallery.source_ids) {
     const post = byId.get(sourceId);
     if (!post) throw new Error(`PORTFOLIO_SOURCE_OUTSIDE_SNAPSHOT: ${sourceId}`);
-    const relativeImage = post.image.replace(/^\\/+/, "");
+    const relativeImage = post.image.replace(/^\/+/, "");
     const imagePath = resolve(publicDir, relativeImage);
     const rel = relative(publicDir, imagePath);
     if (!rel || rel.startsWith("..") || isAbsolute(rel) || !existsSync(imagePath)) {
@@ -209,8 +209,8 @@ export async function runPortfolio(options: {
     `DATE: ${post.created_at}`,
     `TITLE: ${post.title}`,
     `HASHTAGS: ${post.hashtags.join(" ")}`,
-    `TEXT:\\n${post.body}`,
-  ].join("\\n")).join("\\n\\n---\\n\\n");
+    `TEXT:\n${post.body}`,
+  ].join("\n")).join("\n\n---\n\n");
   const prompt = promptTemplate.replace("{{SNAPSHOT}}", snapshotText);
   const responseSchema = JSON.parse(await readFile(schemaPath, "utf8"));
   const providerDiagnostics: ProviderDiagnostic[] = [];

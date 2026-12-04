@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { validateRunResult } from "./run-result-validator.ts";
 const snapshot={schema_version:"1.0",repository_commit:"a".repeat(40),generated_at:"2026-11-03T10:00:00Z",sampled_count:1000,content_sha256:"b".repeat(64)};
-const gallery={source_ids:["a","b","c","d","e","f"],title:"Title",statement:"Statement",facets:["One","Two"],roles:["a","b","c","d","e","f"].map((source_id)=>({source_id,role:"Role",operation:"Operation",evidence:[{quote:"q",interpretation:"i"}],necessity:"Necessary"})),composition_rationale:"Rationale",alternatives_considered:[],doubts:[]};
+const gallery={source_ids:["a","b","c","d","e","f"],title:"Title",statement:"Statement",filter_code:"theme",facets:["One","Two"],roles:["a","b","c","d","e","f"].map((source_id)=>({source_id,role:"Role",operation:"Operation",evidence:[{quote:"q",interpretation:"i"}],necessity:"Necessary"})),composition_rationale:"Rationale",alternatives_considered:[],doubts:[]};
 const output=(galleryValue:unknown,decision:"APPROVE"|"REJECT")=>({gallery:galleryValue,test:{decision,findings:[],revision_cycles:0}});
 const validation={status:"PASS",structural:"PASS",semantic:"PASS",process:"PASS",findings:[]};
 const base={input_snapshot:snapshot,validation,model_used:[]};
