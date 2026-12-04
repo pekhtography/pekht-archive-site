@@ -240,7 +240,10 @@
               }
             }
           }
-        }
+        },
+        "required": [
+          "gallery_id"
+        ]
       }
     },
     {
@@ -280,7 +283,7 @@
                 "const": "PASS"
               },
               "semantic": {
-                "const": "PASS"
+                "const": "NOT_RUN"
               },
               "process": {
                 "const": "PASS"
@@ -313,6 +316,28 @@
               }
             }
           }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "NO_GALLERY",
+              "INCOMPLETE"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "gallery_id"
+          ]
         }
       }
     }

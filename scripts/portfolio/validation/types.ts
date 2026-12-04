@@ -2,7 +2,7 @@ export type ValidationResult = { ok: true; errors: [] } | { ok: false; errors: s
 export type GeminiDecision = "APPROVE" | "REJECT";
 export type PortfolioRunStatus = "APPROVED" | "NO_GALLERY" | "INCOMPLETE";
 export type ValidationStatus = "PASS" | "FAIL" | "NOT_RUN";
-export type PortfolioStage = "DISCOVER" | "COMPOSE" | "TEST" | "REVISION" | "PORTFOLIO";
+export type PortfolioStage = "PORTFOLIO";
 export type ModelCallOutcome = "SUCCESS" | "FALLBACK" | "FAILED";
 export interface GeminiEvidence { quote: string; interpretation: string }
 export interface GeminiRole { source_id: string; role: string; operation: string; evidence: GeminiEvidence[]; necessity: string }
@@ -27,9 +27,16 @@ export interface ModelCallRecord {
   call_id: string; stage: PortfolioStage; candidate_id: string | null; model: string;
   fallback_index: number; attempts: number; outcome: ModelCallOutcome;
 }
+export interface PortfolioProviderDiagnostic {
+  run_id: string; stage: "PORTFOLIO"; model: string; attempt: number;
+  prompt_chars: number; prompt_bytes: number; request_bytes: number; duration_ms: number;
+  http_status: number | null; input_tokens: number | null; output_tokens: number | null;
+  total_tokens: number | null; cached_input_tokens: number | null;
+  quota_type: "daily" | "tpm" | "rpm" | "unknown" | null;
+}
 export interface PortfolioRunResult {
-  status: PortfolioRunStatus; input_snapshot: PortfolioInputSnapshot;
-  gemini_output: GeminiOutput | null; validation: PortfolioValidation; model_used: ModelCallRecord[];
+  status: PortfolioRunStatus; gallery_id?: string; input_snapshot: PortfolioInputSnapshot;
+  gemini_output: GeminiOutput | null; validation: PortfolioValidation; provider_diagnostics: PortfolioProviderDiagnostic[];
 }
 export interface SnapshotPost { source_id: string; body: string }
 export interface PortfolioSnapshot extends PortfolioInputSnapshot { posts: SnapshotPost[] }
