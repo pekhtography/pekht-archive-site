@@ -1,6 +1,7 @@
 import { isNonEmptyString, isRecord, result } from "./shared.ts";
-import type { PortfolioSnapshot, ValidationResult } from "./types.ts";
-export function validatePortfolioSemantics(output: unknown, snapshot: PortfolioSnapshot): ValidationResult {
+import type { ValidationResult } from "./types.ts";
+type SemanticSnapshot = { posts: readonly { source_id: string; body: string }[] };
+export function validatePortfolioSemantics(output: unknown, snapshot: SemanticSnapshot): ValidationResult {
   const errors: string[] = [];
   if (!isRecord(output)) return { ok: false, errors: ["semantic: expected a Gemini output object"] };
   if (output.gallery === null) return result(errors);

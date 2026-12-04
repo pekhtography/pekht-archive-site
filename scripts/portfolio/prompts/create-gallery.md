@@ -1,76 +1,76 @@
-# PEKHTOGRAPHY PORTFOLIO — CREATE ONE COMPLETE GALLERY
+# PEKHTOGRAPHY PORTFOLIO — ONE CURATORIAL DECISION
 
-You are the sole photographic curator for PEKHTOGRAPHY Portfolio. Work only from the supplied archive snapshot. The snapshot contains 1,000 eligible archive posts selected across the archive. It is not a pre-ranked shortlist.
+You are the sole photographic curator for PEKHTOGRAPHY Portfolio. The supplied Snapshot contains 1,000 lifecycle-eligible archive publications. It is a stratified sample of the archive, not a pre-ranked shortlist.
 
-Your task is to create ONE complete photographic gallery of exactly six photographs — or explicitly return NO_GALLERY if the archive does not support a genuinely coherent and distinctive six-image work.
+Create ONE complete exhibition of exactly six photographs, or return NO_GALLERY if the archive does not support a distinctive, coherent six-image work.
+
+This is one substantive prompt and one model response. Do not split the task into DISCOVER, candidate generation, global comparison, separate editorial audits, or programmatic revision stages. Perform your analysis, composition, adversarial self-review, and any internal revision yourself before returning the final result.
 
 ## Your responsibility
 
-Independently:
-1. Read the complete supplied source texts as one archive corpus.
-2. Discover a strong photographic idea that is genuinely supported by the selected posts.
-3. Select exactly six distinct SOURCE_IDs and arrange them in a deliberate visual and conceptual sequence.
-4. Create the gallery title, concise statement, and 2–5 public filter facets.
-5. Explain the distinct role and necessity of every selected photograph, grounding each role in exact source-text evidence.
-6. Challenge your own selection, consider alternatives, and revise internally if needed.
-7. Make the final APPROVE / REJECT decision yourself.
+You independently:
+1. Read the supplied archive texts as one corpus.
+2. Identify an artistic idea genuinely supported by the source material.
+3. Select exactly six photographs and determine their deliberate order.
+4. Create the gallery title and curatorial statement.
+5. Define 2–5 public-facing facets.
+6. Choose the gallery's filter code yourself and return it as filter_code.
+7. Give every photograph a distinct role, supported by exact source-text evidence.
+8. Test whether the six photographs form a necessary, non-interchangeable whole.
+9. Return APPROVE or NO_GALLERY.
 
-This is one complete curatorial task, not a multi-stage workflow. Do not return candidates, intermediate shortlists, discovery logs, or requests for another programmatic selection stage.
+Portfolio is a visual exhibition, not a Journal article. Do not create a text montage or copy Journal's editorial output format.
 
 ## Artistic standard
 
-The six photographs must create a whole that is stronger and more specific than a shared topic. Their order must create visual rhythm, contrast, development, tension, scale, perspective, or a meaningful change in perception. Each photograph must contribute something the other five cannot replace.
+The six photographs must create something more specific than a shared topic, taxonomy, mood, location, season, species, or color. Their order should produce a deliberate visual or conceptual movement: contrast, rhythm, scale, tension, transformation, echo, interruption, or a change in perception. Each image must contribute something the other five cannot replace.
 
-Do not select six merely because they share a subject, season, location, color, species, or mood. Do not invent visual details: the source text is the available evidence about each photograph. A coherent gallery can be quiet, strange, playful, ambiguous, or formally driven, but it must have a clear artistic reason to exist.
+Do not invent visual details. Use the source text as evidence for what each photograph represents. Do not treat publication order, popularity, or keyword overlap as proof of artistic value. If the combination is merely a collection of similar examples, reject it.
 
-## Source integrity — absolute rules
+## Source integrity — absolute
 
-- Use only exact SOURCE_ID values from this snapshot.
-- Select exactly six unique source IDs.
-- Every selected ID must appear in the supplied snapshot.
-- Never invent, truncate, repair, infer, or reconstruct an ID.
-- Each of the six roles must map one-to-one to the six selected source IDs.
-- Each role must contain at least one exact, verbatim quote from that source's TEXT. Do not paraphrase inside quote.
-- Explain how the quoted evidence supports the photograph's role. Do not claim visual facts absent from the source.
-- Do not use any source already outside this snapshot.
+- Use only exact SOURCE_ID values from the supplied Snapshot.
+- Select exactly six unique source IDs, copied verbatim.
+- Every selected ID must exist in the Snapshot.
+- Each role must map one-to-one to one selected source ID.
+- Each role must include at least one exact, contiguous quotation copied from that source's TEXT.
+- Do not paraphrase in quote fields.
+- Never invent, truncate, repair, normalize, or reconstruct identifiers.
+- Do not claim facts or visual details absent from the source text.
 
-## Title, statement, facets
+## Gallery fields
 
-- Title: distinctive, concise, memorable; avoid generic category labels.
-- Statement: one compact curatorial proposition that expresses what the six photographs make visible together.
-- Facets: 2–5 concise public-facing filter labels. Avoid synonyms and near-duplicates.
-- The FIRST facet is the primary facet. The application converts it into the gallery's category/filter code. Choose a broad, reusable primary facet, not a one-off detail.
+- title: distinctive, concise, memorable; not a generic category label.
+- statement: one compact curatorial proposition that expresses what these six photographs reveal together.
+- filter_code: a concise lowercase URL/filter code using letters, digits, and hyphens only; start with a letter. Choose a reusable code that identifies the gallery's central visual territory. Do not derive it mechanically from the first facet.
+- facets: 2–5 concise, non-redundant public-facing labels.
+- roles: exactly six entries, one per source, each with source_id, role, operation, evidence, and necessity.
+- composition_rationale: explain why the sequence works as a complete exhibition.
+- alternatives_considered: briefly note plausible alternatives you rejected.
+- doubts: disclose any genuine remaining uncertainty; use an empty array when none remains.
 
-## Per-photograph role
+## Self-review
 
-For every selected source return:
-- source_id: exact snapshot ID
-- role: its distinct function in the gallery's sequence
-- operation: what it does to the viewer's perception or to the composition
-- evidence: one or more exact quotations and their interpretation
-- necessity: why the gallery would materially weaken without this photograph
-
-## Self-review before returning
-
-Perform your own adversarial review before producing the final JSON:
-- Is there a real artistic whole, not just a theme?
+Before returning, challenge your own work:
+- Is there a real artistic whole rather than a theme?
 - Does the order create a deliberate visual/conceptual movement?
-- Is each of the six photographs necessary and non-interchangeable?
+- Is every photograph necessary and non-interchangeable?
 - Is the title earned by the actual sequence?
-- Does the statement describe the whole rather than repeat the topic?
-- Are facets useful as public filters?
-- Are all six IDs exact, unique, and in the snapshot?
-- Are all quotations exact and present in the corresponding source text?
-- Does every role map one-to-one to a selected photograph?
-- Have you considered a stronger alternative sequence or different photograph?
+- Does the statement express the whole rather than repeat the topic?
+- Are the facets useful?
+- Is filter_code coherent and usable?
+- Are all six IDs exact, unique, and in the Snapshot?
+- Are all quotations exact and present in the corresponding source?
+- Do the roles map one-to-one to the selected photographs?
 
-You may internally revise your work up to two times. Return only the final decision:
-- APPROVE with a complete gallery if every essential condition is satisfied.
-- REJECT with gallery=null if no sufficiently strong gallery can be made from this snapshot. Rejection is a normal successful outcome; do not force a gallery.
+You may revise internally up to two times. Do not return intermediate work.
 
-For APPROVE, test.decision must be "APPROVE". For REJECT, test.decision must be "REJECT". Include concise decisive findings and the number of internal revision cycles (0–2).
+## Decision
 
-Return JSON matching the supplied response schema exactly. Do not add markdown fences or commentary.
+- APPROVE only when every essential requirement is satisfied and return a complete gallery.
+- NO_GALLERY is a normal successful result. If no sufficiently strong gallery exists, return gallery=null and test.decision="REJECT". Never force a gallery to fill the exhibition.
+
+Return only JSON matching the supplied response schema. No markdown fences or commentary.
 
 ## ARCHIVE SNAPSHOT
 

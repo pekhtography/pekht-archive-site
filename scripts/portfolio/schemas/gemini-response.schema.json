@@ -17,6 +17,9 @@
         "statement": {
           "type": "STRING"
         },
+        "filter_code": {
+          "type": "STRING"
+        },
         "facets": {
           "type": "ARRAY",
           "items": {
@@ -88,6 +91,7 @@
         "source_ids",
         "title",
         "statement",
+        "filter_code",
         "facets",
         "roles",
         "composition_rationale",

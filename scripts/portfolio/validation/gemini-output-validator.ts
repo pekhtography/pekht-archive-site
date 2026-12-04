@@ -1,5 +1,6 @@
 import { exactKeys, isNonEmptyString, isRecord, result } from "./shared.ts";
 import type { GeminiOutput, ValidationResult } from "./types.ts";
+const FILTER_CODE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 export function validateGeminiOutput(value: unknown): ValidationResult {
   const errors: string[] = [];
   if (!isRecord(value)) return { ok: false, errors: ["output: expected an object"] };
@@ -19,10 +20,11 @@ export function validateGeminiOutput(value: unknown): ValidationResult {
   const gallery = value.gallery;
   if (!isRecord(gallery)) { errors.push("gallery: expected an object or null"); return result(errors); }
   if (isRecord(test) && test.decision !== "APPROVE") errors.push("gallery: non-null gallery requires test.decision APPROVE");
-  exactKeys(gallery, ["source_ids","title","statement","facets","roles","composition_rationale","alternatives_considered","doubts"], "gallery", errors);
+  exactKeys(gallery, ["source_ids","title","statement","filter_code","facets","roles","composition_rationale","alternatives_considered","doubts"], "gallery", errors);
   if (!Array.isArray(gallery.source_ids) || gallery.source_ids.length !== 6 || !gallery.source_ids.every(isNonEmptyString)) errors.push("gallery.source_ids: expected exactly six non-empty strings");
   else if (new Set(gallery.source_ids).size !== 6) errors.push("gallery.source_ids: duplicate identifiers");
   for (const field of ["title","statement","composition_rationale"] as const) if (!isNonEmptyString(gallery[field])) errors.push(`gallery.${field}: expected a non-empty string`);
+  if (!isNonEmptyString(gallery.filter_code) || !FILTER_CODE.test(String(gallery.filter_code))) errors.push("gallery.filter_code: expected a lowercase hyphenated filter code");
   if (!Array.isArray(gallery.facets) || gallery.facets.length < 2 || gallery.facets.length > 5 || !gallery.facets.every(isNonEmptyString)) errors.push("gallery.facets: expected 2–5 non-empty strings");
   else if (new Set(gallery.facets).size !== gallery.facets.length) errors.push("gallery.facets: duplicate facets");
   for (const field of ["alternatives_considered","doubts"] as const) if (!Array.isArray(gallery[field]) || !gallery[field].every((v) => typeof v === "string")) errors.push(`gallery.${field}: expected an array of strings`);
