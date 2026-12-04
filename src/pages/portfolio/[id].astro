@@ -4,7 +4,6 @@ import { parse } from "date-fns";
 import IdHeader from "@/components/static/IdHeader.astro";
 import IdLayout from "@/layouts/IdLayout.astro";
 import PortfolioGallery from "@/components/static/PortfolioGallery.astro";
-import PortfolioDetails from "@/components/static/PortfolioDetails.astro";
 import type { portfolioConfig } from "@/lib/types";
 import { RiExternalLinkLine } from "@remixicon/react";
 import { sitePath } from "@/lib/site-url";
@@ -53,7 +52,6 @@ const links = item?.links ?? [];
                 )
             }
             <PortfolioGallery item={item as portfolioConfig} images={projectImages} />
-            <PortfolioDetails item={item as portfolioConfig} />
         </div>
     </article>
 </IdLayout>
