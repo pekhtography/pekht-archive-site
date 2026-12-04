@@ -8,7 +8,7 @@
     "input_snapshot",
     "gemini_output",
     "validation",
-    "model_used"
+    "provider_diagnostics"
   ],
   "properties": {
     "status": {
@@ -34,10 +34,103 @@
     "validation": {
       "$ref": "#/$defs/validation"
     },
-    "model_used": {
+    "gallery_id": {
+      "type": "string",
+      "pattern": "^gallery-[0-9]{3,}$"
+    },
+    "provider_diagnostics": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/modelCall"
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "run_id",
+          "stage",
+          "model",
+          "attempt",
+          "prompt_chars",
+          "prompt_bytes",
+          "request_bytes",
+          "duration_ms",
+          "http_status",
+          "input_tokens",
+          "output_tokens",
+          "total_tokens",
+          "cached_input_tokens",
+          "quota_type"
+        ],
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "stage": {
+            "const": "PORTFOLIO"
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1
+          },
+          "attempt": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "prompt_chars": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "prompt_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "request_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "http_status": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "input_tokens": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "output_tokens": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "total_tokens": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "cached_input_tokens": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "quota_type": {
+            "enum": [
+              "daily",
+              "tpm",
+              "rpm",
+              "unknown",
+              null
+            ]
+          }
+        }
       }
     }
   },
@@ -139,58 +232,6 @@
         "source_id": {
           "type": "string",
           "minLength": 1
-        }
-      }
-    },
-    "modelCall": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "call_id",
-        "stage",
-        "candidate_id",
-        "model",
-        "fallback_index",
-        "attempts",
-        "outcome"
-      ],
-      "properties": {
-        "call_id": {
-          "type": "string",
-          "minLength": 1
-        },
-        "stage": {
-          "enum": [
-            "DISCOVER",
-            "COMPOSE",
-            "TEST",
-            "REVISION"
-          ]
-        },
-        "candidate_id": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "model": {
-          "type": "string",
-          "minLength": 1
-        },
-        "fallback_index": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "attempts": {
-          "type": "integer",
-          "minimum": 1
-        },
-        "outcome": {
-          "enum": [
-            "SUCCESS",
-            "FALLBACK",
-            "FAILED"
-          ]
         }
       }
     }
@@ -316,6 +357,28 @@
               }
             }
           }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "NO_GALLERY",
+              "INCOMPLETE"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "gallery_id"
+          ]
         }
       }
     },
