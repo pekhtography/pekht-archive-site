@@ -19,7 +19,7 @@ export function validateRunResult(value: unknown): ValidationResult {
     exactKeys(snapshot, ["schema_version", "repository_commit", "generated_at", "sampled_count", "content_sha256"], "input_snapshot", errors);
     if (!isNonEmptyString(snapshot.schema_version)) errors.push("input_snapshot.schema_version: required");
     if (typeof snapshot.repository_commit !== "string" || !/^[0-9a-fA-F]{40}$/.test(snapshot.repository_commit)) errors.push("input_snapshot.repository_commit: expected 40-character commit SHA");
-    if (typeof snapshot.generated_at !== "string" || !Number.isFinite(Date.parse(snapshot.generated_at)) || !/^\\d{4}-\\d{2}-\\d{2}T/.test(snapshot.generated_at)) errors.push("input_snapshot.generated_at: expected ISO date-time");
+    if (typeof snapshot.generated_at !== "string" || !Number.isFinite(Date.parse(snapshot.generated_at)) || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}T/.test(snapshot.generated_at)) errors.push("input_snapshot.generated_at: expected ISO date-time");
     if (snapshot.sampled_count !== 1000) errors.push("input_snapshot.sampled_count: expected 1000");
     if (typeof snapshot.content_sha256 !== "string" || !/^[0-9a-fA-F]{64}$/.test(snapshot.content_sha256)) errors.push("input_snapshot.content_sha256: expected 64-character SHA-256");
   }
