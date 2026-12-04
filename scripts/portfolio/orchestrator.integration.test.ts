@@ -89,7 +89,7 @@ async function createHarness(root: string) {
       "",
       `Fixture body for ${sourceId}: exact evidence phrase.`,
       "",
-    ].join("\\n");
+    ].join("\n");
     await writeFile(join(archiveDir, `${sourceId}.md`), markdown);
   }));
 
@@ -147,7 +147,7 @@ test("runs the text-only Portfolio contract through approval, persistence, and F
     assert.ok(capturedPrompt.includes("DATE: 2026-12-04T10:00:00Z"));
     assert.ok(capturedPrompt.includes("TITLE: Fixture title 0"));
     assert.ok(capturedPrompt.includes("HASHTAGS: #fixture"));
-    assert.ok(capturedPrompt.includes("TEXT:\\nFixture body for fixture-post-0000: exact evidence phrase."));
+    assert.ok(capturedPrompt.includes("TEXT:\nFixture body for fixture-post-0000: exact evidence phrase."));
     assert.ok(!capturedPrompt.includes("/images/fixture-post-0000.jpg"), "image paths must stay out of Gemini prompt");
     assert.ok(!capturedPrompt.includes("image:"), "image metadata must stay out of Gemini prompt");
     assert.deepEqual(capturedSchema, { type: "OBJECT" });
