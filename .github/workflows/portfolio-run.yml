@@ -36,7 +36,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Run Portfolio tests
-        run: pnpm exec tsx --test scripts/portfolio/validation/*.test.ts scripts/portfolio/orchestrator.test.ts
+        run: pnpm exec tsx --test scripts/portfolio/validation/gemini-output-validator.test.ts scripts/portfolio/validation/semantic-validator.test.ts scripts/portfolio/orchestrator.test.ts
 
       - name: Create one gallery with Gemini
         env:

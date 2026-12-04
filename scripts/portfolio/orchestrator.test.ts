@@ -6,6 +6,7 @@ test("derives stable lowercase filter codes from the primary AI facet", () => {
   assert.equal(deriveCategoryCode("Urban Life"), "urban-life");
   assert.equal(deriveCategoryCode("Écologie & Nature"), "ecologie-nature");
   assert.equal(deriveCategoryCode("  Light  "), "light");
+  assert.equal(deriveCategoryCode("Город и свет"), "город-и-свет");
 });
 
 test("rejects an empty primary facet", () => {

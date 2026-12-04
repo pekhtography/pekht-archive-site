@@ -131,7 +131,7 @@ export function deriveCategoryCode(primaryFacet: string): string {
   const code = primaryFacet.normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/[^\\p{L}\\p{N}]+/gu, "-")
     .replace(/^-|-$/g, "");
   if (!code) throw new Error("PORTFOLIO_CATEGORY_INVALID: primary facet cannot produce a filter code.");
   return code;
