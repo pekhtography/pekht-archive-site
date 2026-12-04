@@ -10,7 +10,7 @@ export function validateRunResult(value: unknown): ValidationResult {
   exactKeys(value, value.status === "APPROVED" ? ["status", "gallery_id", "input_snapshot", "gemini_output", "validation", "provider_diagnostics"] : ["status", "input_snapshot", "gemini_output", "validation", "provider_diagnostics"], "run_result", errors);
   if (!["APPROVED", "NO_GALLERY", "INCOMPLETE"].includes(String(value.status))) errors.push("status: invalid run status");
   if (value.status === "APPROVED") {
-    if (!isNonEmptyString(value.gallery_id) || !/^gallery-\\d{3,}$/.test(value.gallery_id)) errors.push("gallery_id: required for APPROVED and must be a gallery ID");
+    if (!isNonEmptyString(value.gallery_id) || !(value.gallery_id.startsWith("gallery-") && value.gallery_id.length >= 11 && /^[0-9]+$/.test(value.gallery_id.slice(8)))) errors.push("gallery_id: required for APPROVED and must be a gallery ID");
   } else if ("gallery_id" in value) errors.push("gallery_id: only valid for APPROVED");
 
   const snapshot = value.input_snapshot;
