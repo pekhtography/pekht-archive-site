@@ -6,6 +6,7 @@ import { parse, format } from "date-fns";
 
 const { backUrl, items } = Astro.props;
 const isJournal = items.category === "journal";
+const itemFacets = items.facets ?? items.tags ?? [];
 
 const parsedDate = parse(items.date, "dd-MM-yyyy", new Date());
 const formattedDate = format(parsedDate, "MMM dd, yyyy");
@@ -36,14 +37,14 @@ const titleContinuation = titleWords.slice(3).join(" ");
             isJournal ? (
                 <div class="flex flex-wrap items-center gap-3 mt-4 text-sm text-muted-foreground">
                     <div class="flex items-center gap-3 mr-3">
-                        <RiCalendar2Line className="size-4" />
+                        <RiCalendar2Line class="size-4" />
                         <span>{formattedDate}</span>
                     </div>
 
                     {
-                        items.facets && items.facets.length > 0 && (
+                        itemFacets.length > 0 && (
                             <div class="flex flex-wrap gap-2">
-                                {items.facets.map((facet: string) => (
+                                {itemFacets.map((facet: string) => (
                                     <span class="text-xs px-3 py-1 bg-muted text-muted-foreground border border-border rounded">{facet}</span>
                                 ))}
                             </div>
@@ -58,7 +59,7 @@ const titleContinuation = titleWords.slice(3).join(" ");
 
                     <div class="flex items-center gap-3 mt-3 text-sm text-muted-foreground">
                         <div class="flex items-center gap-3 mr-3">
-                            <RiCalendar2Line className="size-4" />
+                            <RiCalendar2Line class="size-4" />
                             <span>{formattedDate}</span>
                         </div>
                         <span class="text-xs px-2 py-0.5 border border-muted-foreground/30 text-muted-foreground rounded uppercase mr-1">
@@ -68,10 +69,10 @@ const titleContinuation = titleWords.slice(3).join(" ");
                     </div>
 
                     {
-                        items.tags && items.tags.length > 0 && (
+                        itemFacets.length > 0 && (
                             <div class="flex gap-2 mt-4 flex-wrap">
-                                {items.tags.map((tag: string) => (
-                                    <span class="text-xs px-3 py-1 bg-muted text-muted-foreground rounded">{tag}</span>
+                                {itemFacets.map((facet: string) => (
+                                    <span class="text-xs px-3 py-1 bg-muted text-muted-foreground rounded">{facet}</span>
                                 ))}
                             </div>
                         )

@@ -1,11 +1,10 @@
 ---
-import type { ImageMetadata } from "astro";
 import type { portfolioConfig } from "@/lib/types";
 import PortfolioGallery from "@/components/client/PortfolioGallery";
 
 export interface Props {
     item: portfolioConfig;
-    images: ImageMetadata[];
+    images: string[];
 }
 
 const { item, images } = Astro.props;
@@ -18,9 +17,9 @@ function extractYouTubeId(url: string): string | null {
     return match ? match[1] : null;
 }
 
-const galleryImages = images.map((img, i) => ({
-    src: img.src,
-    alt: `${item.data.title} gallery image ${i + 1}`,
+const galleryImages = images.map((src, i) => ({
+    src,
+    alt: `${item.data.title} — photograph ${i + 1}`,
 }));
 ---
 

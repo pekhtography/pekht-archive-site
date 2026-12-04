@@ -5,9 +5,9 @@ import IdHeader from "@/components/static/IdHeader.astro";
 import IdLayout from "@/layouts/IdLayout.astro";
 import PortfolioGallery from "@/components/static/PortfolioGallery.astro";
 import PortfolioDetails from "@/components/static/PortfolioDetails.astro";
-import type { ImageMetadata } from "astro";
 import type { portfolioConfig } from "@/lib/types";
-import { RiArrowRightUpLine, RiExternalLinkLine } from "@remixicon/react";
+import { RiExternalLinkLine } from "@remixicon/react";
+import { sitePath } from "@/lib/site-url";
 
 export function getStaticPaths() {
     return portfolio_config.map((item) => ({
@@ -29,27 +29,22 @@ const prev = currentIndex > 0 ? allItems[currentIndex - 1] : null;
 const next = currentIndex < allItems.length - 1 ? allItems[currentIndex + 1] : null;
 
 const pubDate = parse(item.data.date, "dd-MM-yyyy", new Date());
-
-type ImageRecord = { default: ImageMetadata };
-const imageModules = import.meta.glob<ImageRecord>("@/assets/portfolio/*/*.{png,jpg,jpeg,webp,gif,avif}", { eager: true });
-const projectImages = Object.entries(imageModules)
-    .filter(([path]) => path.includes(`/assets/portfolio/${item.id}/`))
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([, mod]) => mod.default);
-
+const projectImages = item.source_ids.map((sourceId: string) =>
+    sitePath(`/images/archive/${sourceId}.jpg`)
+);
 const links = item?.links ?? [];
 ---
 
-<IdLayout type="portfolio" title={item.data.title} description={item.data.description} image={`/og/portfolio/${item.id}.png`} pubDate={pubDate} tags={item.data.tags} prev={prev} next={next}>
+<IdLayout type="portfolio" title={item.data.title} description={item.data.description} image={`/og/portfolio/${item.id}.png`} pubDate={pubDate} tags={item.data.facets} prev={prev} next={next}>
     <article transition:animate="fade">
-        <IdHeader backUrl="/portfolio" items={item.data} />
+        <IdHeader backUrl="/portfolio" items={{ ...item.data, facets: item.data.facets }} />
 
         <div class="mt-10">
             {
                 links.length > 0 && (
                     <div class="w-full flex flex-wrap p-3 border border-border border-b-0">
                         <RiExternalLinkLine className="size-4 ml-3 my-auto text-secondary-foreground/90" />
-                        {links.map((link) => (
+                        {links.map((link: {label: string; url: string}) => (
                             <a href={link.url} target="_blank" rel="noopener noreferrer" class="ml-3 text-sm text-muted-foreground/80 hover:text-secondary-foreground/90 hover:underline underline-offset-3 hover:underline-offset-6 animation active:text-background active:bg-secondary-foreground px-1">
                                 {link.label}
                             </a>

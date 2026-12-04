@@ -59,16 +59,8 @@ interface FilterResult<T extends FilterType> {
   setFilterOpen: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
-const PORTFOLIO_CATEGORIES: portfolioCategoryType[] = [
-  "robotics",
-  "analytics",
-  "gameplay",
-  "software",
-  "ai",
-];
-
 function getItemTags<T extends FilterType>(item: FilterItem<T>): string[] {
-  return item.data.tags || [];
+  return item.data.facets ?? item.data.tags ?? [];
 }
 
 function getItemFacets<T extends FilterType>(item: FilterItem<T>): string[] {
@@ -250,7 +242,7 @@ export function FilterControls<T extends FilterType>({
               variant={isFilterActive ? "secondary" : "outline"}
               size="icon-sm"
               className={cn("cursor-pointer", isFilterActive && "bg-muted")}
-              aria-label={type === "blog" ? "Filter Journal" : "Filter"}
+              aria-label={type === "blog" ? "Filter Journal" : "Filter galleries"}
             >
               {isFilterActive ? (
                 <RiFilterFill className="fill-muted-foreground" />
@@ -268,7 +260,7 @@ export function FilterControls<T extends FilterType>({
           {type === "portfolio" && (
             <div className="flex flex-col gap-2">
               <p className="text-xs font-medium text-muted-foreground">
-                Category
+                Theme
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {allCategories.map((cat) => (
@@ -292,7 +284,7 @@ export function FilterControls<T extends FilterType>({
 
           <div className="flex flex-col gap-2">
             <p className="text-xs font-medium text-muted-foreground">
-              {type === "blog" ? "Filter" : "Tags"}
+              {type === "blog" ? "Filter" : "Facets"}
             </p>
             {values.length > 0 ? (
               <div className="max-h-48 overflow-y-auto overflow-x-hidden no-scrollbar pr-1">
@@ -354,7 +346,7 @@ export function FilterControls<T extends FilterType>({
           "cursor-pointer",
           !isFilterActive && "cursor-not-allowed",
         )}
-        aria-label="Reset Journal filters"
+        aria-label="Reset filters"
       >
         <RiLoopLeftLine className="size-4 fill-muted-foreground" />
       </Button>

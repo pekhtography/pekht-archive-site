@@ -29,12 +29,14 @@ export interface siteConfig {
 
 export interface portfolioConfig {
   id: string;
+  source_ids: string[];
   data: {
     date: string;
     category: portfolioCategoryType;
     title: string;
     description: string;
     tags: string[];
+    facets: string[];
   };
   introduction: string;
   links: { label: string; url: string }[];
@@ -64,7 +66,7 @@ export type socialIconType = "linkedin" | "instagram" | "youtube" | "facebook" |
 
 type variantType = "default" | "secondary" | "outline" | "ghost" | "destructive" | "link" | null | undefined;
 
-export type portfolioCategoryType = "robotics" | "analytics" | "gameplay" | "software" | "ai" | "hardware";
+export type portfolioCategoryType = "robotics" | "analytics" | "gameplay" | "software" | "ai" | "hardware" | "light" | "urban" | "winter" | "water" | "garden" | "wildlife";
 export type blogCategoryType = "engineering" | "workflow" | "strategy" | "devlog" | "journal";
 export interface archiveConfig {
   id: string;
