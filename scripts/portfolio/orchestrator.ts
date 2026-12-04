@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 import { createPortfolioSnapshotFromArchive } from "./create-snapshot.ts";
 import { loadLifecycleRegistry, type LifecycleRegistry } from "./lifecycle-registry.ts";
 import { readPortfolioSnapshot, type PortfolioSnapshot } from "./snapshot.ts";
-import { generateJson, type ProviderDiagnostic } from "../journal/provider.ts";
+import { generateJson, ProviderModelsExhaustedError, type ProviderDiagnostic } from "../journal/provider.ts";
 import { validateGeminiOutput } from "./validation/gemini-output-validator.ts";
 import { validatePortfolioSemantics } from "./validation/semantic-validator.ts";
 import type { GeminiGallery, GeminiOutput } from "./validation/types.ts";
@@ -215,11 +215,45 @@ export async function runPortfolio(options: {
   const responseSchema = JSON.parse(await readFile(schemaPath, "utf8"));
   const providerDiagnostics: ProviderDiagnostic[] = [];
   const generate = options.generateJsonFn ?? generateJson;
-  const output = await generate(prompt, responseSchema, {
-    runId: process.env.GITHUB_RUN_ID ?? randomUUID(),
-    stage: "PORTFOLIO",
-    onDiagnostic: (metric) => providerDiagnostics.push(metric),
-  }) as GeminiOutput;
+  let output: GeminiOutput;
+  try {
+    output = await generate(prompt, responseSchema, {
+      runId: process.env.GITHUB_RUN_ID ?? randomUUID(),
+      stage: "PORTFOLIO",
+      onDiagnostic: (metric) => providerDiagnostics.push(metric),
+    }) as GeminiOutput;
+  } catch (error) {
+    // Match Journal's provider-exhaustion contract: finish the run as INCOMPLETE,
+    // preserve diagnostics, and do not touch the active exhibition.
+    if (!(error instanceof ProviderModelsExhaustedError)) throw error;
+    await mkdir(artifactDir, { recursive: true });
+    await writeJsonAtomically(join(artifactDir, "run-result.json"), {
+      status: "INCOMPLETE",
+      input_snapshot: {
+        schema_version: String(snapshotCreated.schema_version),
+        repository_commit: snapshotCreated.repository_commit,
+        generated_at: snapshotCreated.generated_at,
+        sampled_count: snapshotCreated.sampled_count,
+        content_sha256: snapshotCreated.content_sha256,
+      },
+      gemini_output: null,
+      validation: {
+        status: "NOT_RUN",
+        structural: "NOT_RUN",
+        semantic: "NOT_RUN",
+        process: "FAIL",
+        findings: [{
+          check_id: "GEMINI_PROVIDER_EXHAUSTED",
+          severity: "ERROR",
+          message: error.message,
+        }],
+      },
+      provider_diagnostics: providerDiagnostics,
+    });
+    console.error(error.message);
+    console.info("PORTFOLIO_INCOMPLETE: Gemini model chain exhausted; active exhibition unchanged.");
+    return "INCOMPLETE";
+  }
 
   const structural = validateGeminiOutput(output);
   const findings: Array<{ check_id: string; severity: "ERROR" | "WARNING" | "INFO"; message: string }> = [];
