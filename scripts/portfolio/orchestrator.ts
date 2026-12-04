@@ -11,16 +11,11 @@ import { validateGeminiOutput } from "./validation/gemini-output-validator.ts";
 import { validatePortfolioSemantics } from "./validation/semantic-validator.ts";
 import type { GeminiOutput, PortfolioSnapshot } from "./validation/types.ts";
 
-const ROOT = process.cwd();
-const ARCHIVE_DIR = join(ROOT, "src/content/archive");
 const CONFIG_PATH = join(ROOT, "src/portfolio-config.json");
 const REGISTRY_PATH = join(ROOT, "scripts/portfolio/lifecycle-registry.json");
 const PROMPT_PATH = join(ROOT, "scripts/portfolio/prompts/create-gallery.md");
 const RESPONSE_SCHEMA_PATH = join(ROOT, "scripts/portfolio/schemas/gemini-response.schema.json");
 const ARTIFACT_DIR = join(ROOT, "artifacts/portfolio");
-const TARGET_SAMPLE_SIZE = 1000;
-const COOLDOWN_DAYS = 60;
-const COOLDOWN_MS = COOLDOWN_DAYS * 24 * 60 * 60 * 1000;
 const ACTIVE_GALLERY_LIMIT = 6;
 
 type PortfolioConfigItem = {
@@ -36,7 +31,7 @@ type PortfolioConfigItem = {
 
 async function writeJsonAtomically(path: string, value: unknown): Promise<void> {
   const temp = `${path}.${randomUUID()}.tmp`;
-  await writeFile(temp, JSON.stringify(value, null, 2) + "\\n", "utf8");
+  await writeFile(temp, JSON.stringify(value, null, 2) + "\n", "utf8");
   await rename(temp, path);
 }
 
@@ -44,7 +39,7 @@ export function deriveCategoryCode(primaryFacet: string): string {
   const code = primaryFacet.normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/[^\\p{L}\\p{N}]+/gu, "-")
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
     .replace(/^-|-$/g, "");
   if (!code) throw new Error("PORTFOLIO_CATEGORY_INVALID: primary facet cannot produce a filter code.");
   return code;
@@ -64,22 +59,6 @@ function formatDateUTC(iso: string): string {
   return [date.getUTCDate(), date.getUTCMonth() + 1, date.getUTCFullYear()]
     .map((part, index) => String(part).padStart(index === 2 ? 4 : 2, "0"))
     .join("-");
-}
-
-function snapshotPrompt(posts: ArchivePost[]): string {
-  return posts.map((post) => [
-    `SOURCE_ID: ${post.source_id}`,
-    `DATE: ${post.created_at}`,
-    `TITLE: ${post.title}`,
-    `HASHTAGS: ${post.hashtags.join(" ")}`,
-    `TEXT:\n${post.body}`,
-  ].join("\n")).join("\n\n---\n\n");
-}
-
-async function writeJsonAtomically(path: string, value: unknown): Promise<void> {
-  const temp = `${path}.${randomUUID()}.tmp`;
-  await writeFile(temp, JSON.stringify(value, null, 2) + "\n", "utf8");
-  await rename(temp, path);
 }
 
 async function persistGallery(
@@ -204,8 +183,8 @@ export async function runPortfolio(now = new Date()): Promise<"APPROVED" | "NO_G
     `TITLE: ${post.title}`,
     `IMAGE: ${post.image}`,
     `HASHTAGS: ${post.hashtags.join(" ")}`,
-    `TEXT:\\n${post.body}`,
-  ].join("\\n")).join("\\n\\n---\\n\\n");
+    `TEXT:\n${post.body}`,
+  ].join("\n")).join("\n\n---\n\n");
   const prompt = promptTemplate.replace("{{SNAPSHOT}}", promptSnapshot);
   const responseSchema = JSON.parse(await readFile(RESPONSE_SCHEMA_PATH, "utf8"));
   const providerDiagnostics: ProviderDiagnostic[] = [];
