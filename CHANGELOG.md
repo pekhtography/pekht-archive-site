@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [v3.38.0](https://github.com/pekhtography/pekht-archive-site/releases/tag/v3.38.0) | 2026-12-25
+
+### Features
+- publish Journal entry [7ae9a1c](https://github.com/pekhtography/pekht-archive-site/commit/7ae9a1c)
+### Other
+- bump to v3.37.0 from aureus [44864e7](https://github.com/pekhtography/pekht-archive-site/commit/44864e7)
+
 ## [v3.37.0](https://github.com/pekhtography/pekht-archive-site/releases/tag/v3.37.0) | 2026-12-20
 
 ### Features
