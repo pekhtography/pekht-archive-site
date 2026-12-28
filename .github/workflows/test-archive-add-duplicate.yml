@@ -1,0 +1,61 @@
+name: Temporary archive-add duplicate check
+
+on:
+  push:
+    branches:
+      - fix/fxtwitter-multi-photo-import-20261228
+    paths:
+      - ".github/workflows/test-archive-add-duplicate.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  duplicate-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout test branch
+        uses: actions/checkout@v5
+        with:
+          ref: fix/fxtwitter-multi-photo-import-20261228
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+
+      - name: Import once, then verify duplicate is rejected
+        shell: bash
+        run: |
+          set -euo pipefail
+          existing="src/content/archive/my-soul-seeks-golden-domes-my-phone-seeks-caramel-macchiato.md"
+          backup="$RUNNER_TEMP/existing-archive-entry.md"
+          mv "$existing" "$backup"
+          restore() { mv "$backup" "$existing"; }
+          trap restore EXIT
+
+          url="https://x.com/PEKHTography/status/1985016299316240410"
+
+          echo "=== FIRST IMPORT: must create canonical slug ==="
+          pnpm exec tsx scripts/archive-add.ts "$url"
+
+          expected="src/content/archive/my-soul-seeks-golden-domes-my-phone-seeks-caramel-macchiato.md"
+          test -f "$expected"
+          grep -F 'x_id: "1985016299316240410"' "$expected"
+          echo "PASS: canonical Markdown path created."
+
+          echo "=== SECOND IMPORT: must reject duplicate ==="
+          if pnpm exec tsx scripts/archive-add.ts "$url" > "$RUNNER_TEMP/second-import.log" 2>&1; then
+            cat "$RUNNER_TEMP/second-import.log"
+            echo "FAIL: second import unexpectedly succeeded."
+            exit 1
+          fi
+
+          cat "$RUNNER_TEMP/second-import.log"
+          grep -F 'Archive entry already exists: my-soul-seeks-golden-domes-my-phone-seeks-caramel-macchiato.md' "$RUNNER_TEMP/second-import.log"
+          echo "PASS: duplicate import rejected before downloading images."
