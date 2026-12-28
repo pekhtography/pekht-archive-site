@@ -1,18 +1,14 @@
 name: PEKHTOGRAPHY archive collector
 
 # Production collector: main is the single source of truth.
-# Temporary branch-only test: verify one FxTwitter post import without committing archive files.
 
 on:
-  push:
-    branches:
-      - fix/fxtwitter-multi-photo-import-20261228
   schedule:
     - cron: '47 11 * * *'
   workflow_dispatch:
 
 concurrency:
-  group: pekhtography-archive-collector-${{ github.ref }}
+  group: pekhtography-archive-collector
   cancel-in-progress: false
 
 permissions:
@@ -27,28 +23,25 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
         with:
-          ref: ${{ github.ref == 'refs/heads/fix/fxtwitter-multi-photo-import-20261228' && github.ref || 'main' }}
+          ref: main
           fetch-depth: 0
 
       - name: Set up Go
-        if: github.ref != 'refs/heads/fix/fxtwitter-multi-photo-import-20261228'
         uses: actions/setup-go@v6
         with:
           go-version: "stable"
 
       - name: Install x-cli
-        if: github.ref != 'refs/heads/fix/fxtwitter-multi-photo-import-20261228'
         run: |
           go install github.com/tamnd/x-cli/cmd/x@v0.5.0
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
       - name: Import X session
-        if: github.ref != 'refs/heads/fix/fxtwitter-multi-photo-import-20261228'
         env:
           X_AUTH_TOKEN: ${{ secrets.X_AUTH_TOKEN }}
           X_CT0: ${{ secrets.X_CT0 }}
         run: |
-          printf 'Cookie: auth_token=%s; ct0=%s\n' "$X_AUTH_TOKEN" "$X_CT0" | x auth import
+          printf 'Cookie: auth_token=%s; ct0=%s\\n' "$X_AUTH_TOKEN" "$X_CT0" | x auth import
           x auth status
 
       - name: Set up Node
@@ -64,19 +57,11 @@ jobs:
           pnpm install --lockfile-only --no-frozen-lockfile
           pnpm install --frozen-lockfile
 
-      - name: Test one FxTwitter post import
-        if: github.ref == 'refs/heads/fix/fxtwitter-multi-photo-import-20261228'
-        env:
-          TEST_POST_URL: https://x.com/PEKHTography/status/1985016299316240410
-        run: pnpm exec tsx scripts/archive-add.ts "$TEST_POST_URL"
-
       - name: Run incremental collector
-        if: github.ref != 'refs/heads/fix/fxtwitter-multi-photo-import-20261228'
         run: pnpm archive:collect
 
       - name: Commit archive changes
         id: commit_archive
-        if: github.ref != 'refs/heads/fix/fxtwitter-multi-photo-import-20261228'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -94,7 +79,7 @@ jobs:
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
       - name: Trigger site preview
-        if: github.ref != 'refs/heads/fix/fxtwitter-multi-photo-import-20261228' && steps.commit_archive.outputs.changed == 'true'
+        if: steps.commit_archive.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh workflow run pekhtography-preview.yml --repo "$GITHUB_REPOSITORY" --ref main
