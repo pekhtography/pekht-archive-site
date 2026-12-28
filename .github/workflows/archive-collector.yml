@@ -1,30 +1,31 @@
 name: PEKHTOGRAPHY archive collector
 
-# Temporary isolated diagnostic workflow on diagnostic/x-cli-tweet-media.
-# The production workflow on main is not modified.
+# Production collector: main is the single source of truth.
 
 on:
+  schedule:
+    - cron: '47 11 * * *'
   workflow_dispatch:
-    inputs:
-      diagnostic_only:
-        description: "Run the single-post x-cli diagnostic"
-        required: true
-        type: boolean
-        default: false
 
 concurrency:
-  group: pekhtography-x-cli-diagnostic
+  group: pekhtography-archive-collector
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write
+  actions: write
 
 jobs:
-  diagnostic:
-    if: github.event_name == 'workflow_dispatch' && inputs.diagnostic_only == true
+  collect:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+
       - name: Set up Go
         uses: actions/setup-go@v6
         with:
@@ -35,9 +36,50 @@ jobs:
           go install github.com/tamnd/x-cli/cmd/x@v0.5.0
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
-      - name: Diagnostic - x tweet (single post)
-        run: x tweet 2134281344746463293 -o jsonl
+      - name: Import X session
+        env:
+          X_AUTH_TOKEN: ${{ secrets.X_AUTH_TOKEN }}
+          X_CT0: ${{ secrets.X_CT0 }}
+        run: |
+          printf 'Cookie: auth_token=%s; ct0=%s\n' "$X_AUTH_TOKEN" "$X_CT0" | x auth import
+          x auth status
 
-      - name: Diagnostic - x media (same single post)
-        if: always()
-        run: x media 2134281344746463293 -o jsonl
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Install dependencies
+        run: |
+          pnpm install --lockfile-only --no-frozen-lockfile
+          pnpm install --frozen-lockfile
+
+      - name: Run incremental collector
+        run: pnpm archive:collect
+
+      - name: Commit archive changes
+        id: commit_archive
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add pnpm-lock.yaml src/content/archive public/images/archive
+
+          if git diff --staged --quiet; then
+            echo "No archive changes."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git commit -m "feat: sync new PEKHTOGRAPHY posts"
+          AUREUS_INTERNAL_PUSH=true git push origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Trigger site preview
+        if: steps.commit_archive.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run pekhtography-preview.yml --repo "$GITHUB_REPOSITORY" --ref main
