@@ -161,7 +161,8 @@ const slug = archiveBody
   .trim()
   .replace(/\s+/g, "-")
   .replace(/-+/g, "-")
-  .slice(0, 60);
+  .slice(0, 60)
+  .replace(/^-+|-+$/g, "");
 
 let safeSlug = slug || `x-${postId}`;
 
