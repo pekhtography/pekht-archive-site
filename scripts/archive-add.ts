@@ -228,7 +228,7 @@ try {
   process.exit(1);
 }
 
-const galleryImages: Array<{ path: string; buffer: Buffer }> = [];
+const galleryImages: Array<{ path: string; publicPath: string; buffer: Buffer }> = [];
 
 for (let index = 1; index < imageUrls.length; index += 1) {
   const galleryPath = path.join(
@@ -243,6 +243,7 @@ for (let index = 1; index < imageUrls.length; index += 1) {
 
     galleryImages.push({
       path: galleryPath,
+      publicPath: `/images/archive/${safeSlug}-${index + 1}.jpg`,
       buffer,
     });
   } catch (error) {
@@ -273,8 +274,7 @@ const hashtagYaml = hashtags.length
   : "  []";
 
 const galleryPaths = galleryImages.map(
-  (_, index) =>
-    `/images/archive/${safeSlug}-${index + 2}.jpg`,
+  (galleryImage) => galleryImage.publicPath,
 );
 
 const galleryYaml = galleryPaths.length
