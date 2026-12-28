@@ -24,102 +24,36 @@ const postId = match[2];
 
 console.log("");
 console.log(`Importing X post: @${username}/${postId}`);
-console.log("Fetching public X page...");
+console.log("Fetching post data from FxTwitter API...");
 
-const response = await fetch(
-  `https://x.com/${username}/status/${postId}`,
-  {
-    headers: {
-      "User-Agent":
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/151.0.0.0 Safari/537.36",
-      Accept:
-        "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-    },
+const apiUrl = `https://api.fxtwitter.com/2/thread/${postId}`;
+
+const apiResponse = await fetch(apiUrl, {
+  headers: {
+    "User-Agent": "Mozilla/5.0",
+    Accept: "application/json",
   },
-);
+  signal: AbortSignal.timeout(30_000),
+});
 
-if (!response.ok) {
-  console.error(`X returned HTTP ${response.status}.`);
+if (!apiResponse.ok) {
+  const errorBody = (await apiResponse.text()).slice(0, 500);
+  console.error(
+    `FxTwitter returned HTTP ${apiResponse.status}: ${errorBody}`,
+  );
   process.exit(1);
 }
 
-const html = await response.text();
+const payload = await apiResponse.json();
+const post = payload?.status;
 
-const decodeHtml = (value: string) =>
-  value
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&#x27;/gi, "'")
-    .replace(/&#x2F;/gi, "/")
-    .replace(/&#(\d+);/g, (_, code) =>
-      String.fromCharCode(Number(code)),
-    );
-
-const cleanText = (value: string) =>
-  decodeHtml(value)
-    .replace(/\\n/g, "\n")
-    .replace(/\\"/g, '"')
-    .replace(/\\u0026/g, "&")
-    .replace(/\\u003C/gi, "<")
-    .replace(/\\u003E/gi, ">")
-    .split(/\r?\n/)
-    .map((line) => line.replace(/[ \t]+/g, " ").trim())
-    .join("\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-
-const extractXField = (field: string) => {
-  const regex = new RegExp(
-    `${field}:"((?:\\\\.|[^"\\\\])*)"`,
-    "i",
-  );
-
-  const match = html.match(regex);
-
-  return match ? cleanText(match[1]) : "";
-};
-
-const extractMeta = (property: string) => {
-  const regex = new RegExp(
-    `<meta[^>]+property=["']${property}["'][^>]+content=["']([^"']*)["'][^>]*>`,
-    "i",
-  );
-
-  const match = html.match(regex);
-
-  return match ? cleanText(match[1]) : "";
-};
-
-const extractNameMeta = (name: string) => {
-  const regex = new RegExp(
-    `<meta[^>]+name=["']${name}["'][^>]+content=["']([^"']*)["'][^>]*>`,
-    "i",
-  );
-
-  const match = html.match(regex);
-
-  return match ? cleanText(match[1]) : "";
-};
-
-const description =
-  extractMeta("og:description") ||
-  extractNameMeta("description");
-
-let tweetText =
-  extractXField("bodyText") ||
-  extractXField("full_text") ||
-  description;
-
-const authorPrefix = `${username} on X: `;
-
-if (tweetText.toLowerCase().startsWith(authorPrefix.toLowerCase())) {
-  tweetText = tweetText.slice(authorPrefix.length).trim();
+if (!post || String(post.id) !== postId) {
+  console.error("FxTwitter response does not contain the requested post.");
+  process.exit(1);
 }
 
-const articleTags = extractMeta("article:tag");
+const tweetText =
+  typeof post.text === "string" ? post.text.trim() : "";
 
 if (!tweetText) {
   console.error("Text found: NO");
@@ -128,17 +62,13 @@ if (!tweetText) {
 
 console.log("Text found: YES");
 
-const imageMatches = [
-  ...html.matchAll(
-    /https:\/\/pbs\.twimg\.com\/media\/[^"'&<\s?]+(?:\?[^"'&<\s]*)?/gi,
-  ),
-];
-
 const imageUrls = [
   ...new Set(
-    imageMatches.map((match) =>
-      decodeHtml(match[0]),
-    ),
+    (Array.isArray(post.media?.photos) ? post.media.photos : [])
+      .map((photo: { url?: unknown }) =>
+        typeof photo.url === "string" ? photo.url : "",
+      )
+      .filter(Boolean),
   ),
 ];
 
@@ -149,17 +79,60 @@ if (imageUrls.length === 0) {
   process.exit(1);
 }
 
-const imageUrl = imageUrls[0]
-  .replace(/&amp;/g, "&")
-  .replace(/name=[^&]+/i, "name=large");
+const downloadImage = async (imageUrl: string) => {
+  const parsedUrl = new URL(imageUrl);
 
-tweetText = tweetText
+  if (
+    parsedUrl.protocol !== "https:" ||
+    parsedUrl.hostname !== "pbs.twimg.com"
+  ) {
+    throw new Error(`Unexpected image host: ${parsedUrl.hostname}`);
+  }
+
+  const imageResponse = await fetch(imageUrl, {
+    headers: {
+      "User-Agent": "Mozilla/5.0",
+      Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+    },
+    signal: AbortSignal.timeout(30_000),
+  });
+
+  if (!imageResponse.ok) {
+    throw new Error(`HTTP ${imageResponse.status}`);
+  }
+
+  const contentType = imageResponse.headers
+    .get("content-type")
+    ?.split(";")[0]
+    .trim()
+    .toLowerCase();
+
+  if (!contentType?.startsWith("image/")) {
+    throw new Error(
+      `Unexpected content type: ${contentType || "missing"}`,
+    );
+  }
+
+  const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
+
+  if (imageBuffer.length === 0) {
+    throw new Error("Downloaded image is empty.");
+  }
+
+  return imageBuffer;
+};
+
+const cleanText = tweetText
   .replace(/https?:\/\/t\.co\/[A-Za-z0-9]+/g, "")
+  .split(/\r?\n/)
+  .map((line: string) => line.replace(/[ \t]+/g, " ").trim())
+  .join("\n")
+  .replace(/\n{3,}/g, "\n\n")
   .trim();
 
-const archiveBody = tweetText
+const archiveBody = cleanText
   .split(/\r?\n/)
-  .map((line) => line.replace(/[ \t]+/g, " ").trim())
+  .map((line: string) => line.replace(/[ \t]+/g, " ").trim())
   .filter(Boolean)
   .join("\n")
   .trim();
@@ -167,28 +140,12 @@ const archiveBody = tweetText
 const hashtags = [
   ...new Set(
     (
-      tweetText.match(/(^|\s)#([A-Za-z0-9_]+)/g) ?? []
-    ).map((tag) =>
+      archiveBody.match(/(^|\s)#([A-Za-z0-9_]+)/g) ?? []
+    ).map((tag: string) =>
       tag.trim().replace(/^#/, ""),
     ),
   ),
 ];
-
-if (articleTags) {
-  for (const tag of articleTags.split(/\s+/)) {
-    const cleanTag = tag.replace(/^#/, "").trim();
-
-    if (
-      cleanTag &&
-      !hashtags.some(
-        (existing) =>
-          existing.toLowerCase() === cleanTag.toLowerCase(),
-      )
-    ) {
-      hashtags.push(cleanTag);
-    }
-  }
-}
 
 const firstSentence =
   archiveBody.match(/^(.+?[.!?])(?:\s|$)/)?.[1] ??
@@ -204,7 +161,8 @@ const slug = archiveBody
   .trim()
   .replace(/\s+/g, "-")
   .replace(/-+/g, "-")
-  .slice(0, 60);
+  .slice(0, 60)
+  .replace(/^-+|-+$/g, "");
 
 let safeSlug = slug || `x-${postId}`;
 
@@ -257,29 +215,53 @@ while (true) {
   }
 }
 
-console.log("Downloading image...");
-console.log(`Trying: ${imageUrl}`);
+console.log("Downloading primary image...");
+console.log(`Trying: ${imageUrls[0]}`);
 
-const imageResponse = await fetch(imageUrl, {
-  headers: {
-    "User-Agent": "Mozilla/5.0",
-  },
-});
+let primaryImage: Buffer;
 
-if (!imageResponse.ok) {
+try {
+  primaryImage = await downloadImage(imageUrls[0]);
+} catch (error) {
   console.error(
-    `Unable to download image: HTTP ${imageResponse.status}`,
+    `Unable to download primary image: ${error instanceof Error ? error.message : String(error)}`,
   );
   process.exit(1);
 }
 
-const imageBuffer = Buffer.from(
-  await imageResponse.arrayBuffer(),
-);
+const galleryImages: Array<{ path: string; publicPath: string; buffer: Buffer }> = [];
 
-await fs.writeFile(imagePath, imageBuffer);
+for (let index = 1; index < imageUrls.length; index += 1) {
+  const galleryPath = path.join(
+    imageDir,
+    `${safeSlug}-${index + 1}.jpg`,
+  );
 
-console.log(`Image saved: ${imagePath}`);
+  try {
+    console.log(`Downloading gallery image ${index + 1}/${imageUrls.length}...`);
+
+    const buffer = await downloadImage(imageUrls[index]);
+
+    galleryImages.push({
+      path: galleryPath,
+      publicPath: `/images/archive/${safeSlug}-${index + 1}.jpg`,
+      buffer,
+    });
+  } catch (error) {
+    console.warn(
+      `Warning: gallery image ${index + 1} was skipped: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+}
+
+await fs.writeFile(imagePath, primaryImage);
+
+for (const galleryImage of galleryImages) {
+  await fs.writeFile(galleryImage.path, galleryImage.buffer);
+}
+
+console.log(`Primary image saved: ${imagePath}`);
+console.log(`Gallery images saved: ${galleryImages.length}`);
 
 const yamlString = (value: string) =>
   `"${value
@@ -291,6 +273,16 @@ const hashtagYaml = hashtags.length
       .map((tag) => `  - ${yamlString(tag)}`)
       .join("\n")
   : "  []";
+
+const galleryPaths = galleryImages.map(
+  (galleryImage) => galleryImage.publicPath,
+);
+
+const galleryYaml = galleryPaths.length
+  ? `gallery:\n${galleryPaths
+      .map((image) => `  - ${yamlString(image)}`)
+      .join("\n")}\n`
+  : "";
 
 const timestampMs =
   Number((BigInt(postId) >> 22n) + 1288834974657n);
@@ -304,7 +296,7 @@ x_id: ${yamlString(postId)}
 x_created_at: ${yamlString(xCreatedAt)}
 title: ${yamlString(title)}
 image: "/images/archive/${safeSlug}.jpg"
-hashtags:
+${galleryYaml}hashtags:
 ${hashtagYaml}
 ---
 
@@ -323,9 +315,10 @@ console.log("");
 console.log(`Post:    ${POST_URL}`);
 console.log(`Title:   ${title}`);
 console.log(`Image:   ${imagePath}`);
+console.log(`Gallery: ${galleryPaths.length} additional image(s)`);
 console.log(`Content: ${markdownPath}`);
 console.log(
   `Tags:    ${hashtags.length ? hashtags.join(", ") : "none"}`,
 );
-console.log(`Source:  ${imageUrl}`);
+console.log(`Source:  ${apiUrl}`);
 console.log("");
