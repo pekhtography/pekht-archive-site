@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [v3.39.0](https://github.com/pekhtography/pekht-archive-site/releases/tag/v3.39.0) | 2026-12-29
+
+### Features
+- publish Journal entry [56e3684](https://github.com/pekhtography/pekht-archive-site/commit/56e3684)
+- sync new PEKHTOGRAPHY posts [bc96824](https://github.com/pekhtography/pekht-archive-site/commit/bc96824)
+
 ## [v3.38.0](https://github.com/pekhtography/pekht-archive-site/releases/tag/v3.38.0) | 2026-12-25
 
 ### Features
