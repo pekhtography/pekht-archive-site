@@ -17,15 +17,15 @@
     "subHeadingItems": [],
     "socialItems": [
       {
-        "type": "github",
-        "url": "https://github.com/pekhtography"
+        "type": "x",
+        "url": "https://x.com/PEKHTography"
       }
     ],
     "description": "The world is full of stories. I love discovering them.\n\nA photo whispers secrets 📸 you'll never guess, screams truths 🔥 that echo loudly, and promises futures we all dread to miss 🚀.\n\nA personal visual journey through cities, people, nature, architecture, light and the little details that make the world endlessly interesting.",
     "ctaItems": [],
     "support": {
-      "label": "GitHub",
-      "url": "https://github.com/pekhtography",
+      "label": "X",
+      "url": "https://x.com/PEKHTography",
       "variant": "outline"
     }
   },
