@@ -77,7 +77,7 @@ const ScrambledText: React.FC<ScrambledTextProps> = ({
   }, [radius, duration, speed, scrambleChars]);
 
   return (
-    <div ref={rootRef} className={className} style={style}>
+    <div ref={rootRef} className={className} style={{ ...style, display: "flex", flexDirection: "column", gap: "0.75rem" }}>
       {paragraphs.map((paragraph, index) => (
         <p key={index}>{paragraph}</p>
       ))}
