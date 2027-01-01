@@ -25,22 +25,27 @@ const ScrambledText: React.FC<ScrambledTextProps> = ({
   children,
 }) => {
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const paragraphs =
+    typeof children === "string" ? children.split(/\n\s*\n/) : [children];
 
   useEffect(() => {
     if (!rootRef.current) return;
 
-    const split = SplitText.create(rootRef.current.querySelector("p"), {
-      type: "chars",
-      charsClass: "inline-block will-change-transform",
-    });
+    const splits = Array.from(rootRef.current.querySelectorAll("p")).map((paragraph) =>
+      SplitText.create(paragraph, {
+        type: "chars",
+        charsClass: "inline-block will-change-transform",
+      }),
+    );
+    const chars = splits.flatMap((split) => split.chars);
 
-    split.chars.forEach((el) => {
+    chars.forEach((el) => {
       const c = el as HTMLElement;
       gsap.set(c, { attr: { "data-content": c.innerHTML } });
     });
 
     const handleMove = (e: PointerEvent) => {
-      split.chars.forEach((el) => {
+      chars.forEach((el) => {
         const c = el as HTMLElement;
         const { left, top, width, height } = c.getBoundingClientRect();
         const dx = e.clientX - (left + width / 2);
@@ -67,13 +72,15 @@ const ScrambledText: React.FC<ScrambledTextProps> = ({
 
     return () => {
       el.removeEventListener("pointermove", handleMove);
-      split.revert();
+      splits.forEach((split) => split.revert());
     };
   }, [radius, duration, speed, scrambleChars]);
 
   return (
-    <div ref={rootRef} className={`${className}`} style={style}>
-      <p>{children}</p>
+    <div ref={rootRef} className={className} style={style}>
+      {paragraphs.map((paragraph, index) => (
+        <p key={index}>{paragraph}</p>
+      ))}
     </div>
   );
 };
