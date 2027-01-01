@@ -43,7 +43,7 @@ import { sitePath } from "@/lib/site-url";
                 site_config.introduction.socialItems &&
                     site_config.introduction.socialItems.map((item) => (
                         <a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={item.type}>
-                            <span class="flex size-8 items-center justify-center rounded-full border border-neutral-500 bg-neutral-600 text-neutral-50 animation hover:border-2 hover:border-neutral-500 hover:bg-neutral-950 hover:text-white dark:border-neutral-400 dark:bg-neutral-300 dark:text-neutral-800 dark:hover:border-neutral-400 dark:hover:bg-white dark:hover:text-black">
+                            <span class={item.type === "x" ? "social-x-icon flex size-8 items-center justify-center rounded-full border border-neutral-500 bg-neutral-600 text-neutral-50 animation hover:border-neutral-500 hover:bg-neutral-950 hover:text-white dark:border-neutral-400 dark:bg-neutral-300 dark:text-neutral-800 dark:hover:border-neutral-400 dark:hover:bg-white dark:hover:text-black" : "flex size-8 items-center justify-center rounded-full border border-neutral-500 bg-neutral-600 text-neutral-50 animation hover:border-2 hover:border-neutral-500 hover:bg-neutral-950 hover:text-white dark:border-neutral-400 dark:bg-neutral-300 dark:text-neutral-800 dark:hover:border-neutral-400 dark:hover:bg-white dark:hover:text-black"}>
                                 <SocialIcon type={item.type as siteConfig["introduction"]["socialItems"][number]["type"]} className="size-4" />
                             </span>
                         </a>
@@ -84,3 +84,22 @@ import { sitePath } from "@/lib/site-url";
         <img src={sitePath("PSP2.jpg")} class="w-full aspect-square border border-border select-none" alt="Portrait of an aviator in a flight helmet" />
     </Tilt>
 </section>
+
+<style>
+    .social-x-icon :global(svg) {
+        stroke: currentColor;
+        stroke-width: 0.35px;
+        stroke-linejoin: round;
+        transition: stroke-width 180ms ease;
+    }
+
+    .social-x-icon:hover :global(svg) {
+        stroke-width: 1.15px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .social-x-icon :global(svg) {
+            transition: none;
+        }
+    }
+</style>
