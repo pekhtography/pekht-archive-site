@@ -12,7 +12,7 @@ export interface ScrambledTextProps {
   scrambleChars?: string;
   className?: string;
   style?: React.CSSProperties;
-  children: React.ReactNode;
+  paragraphs: string[];
 }
 
 const ScrambledText: React.FC<ScrambledTextProps> = ({
@@ -22,11 +22,10 @@ const ScrambledText: React.FC<ScrambledTextProps> = ({
   scrambleChars = ".:",
   className = "",
   style = {},
-  children,
+  paragraphs,
 }) => {
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const paragraphs =
-    typeof children === "string" ? children.split(/\n\s*\n/) : [children];
+
 
   useEffect(() => {
     if (!rootRef.current) return;
@@ -79,7 +78,7 @@ const ScrambledText: React.FC<ScrambledTextProps> = ({
   return (
     <div ref={rootRef} className={className} style={{ ...style, display: "flex", flexDirection: "column", gap: "0.75rem" }}>
       {paragraphs.map((paragraph, index) => (
-        <p key={index}>{paragraph}</p>
+        <p key={index} style={{ margin: 0 }}>{paragraph}</p>
       ))}
     </div>
   );
