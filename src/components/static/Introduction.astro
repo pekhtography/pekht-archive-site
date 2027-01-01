@@ -1,6 +1,6 @@
 ---
 import { buttonVariants } from "../ui/button";
-import { RiArrowRightLine, RiTwitterXFill } from "@remixicon/react";
+import { RiArrowRightLine, RiTwitterXFill, RiTwitterXLine } from "@remixicon/react";
 import site_config from "@/site-config.json";
 import type { siteConfig } from "@/lib/types";
 import { SocialIcon, SubHeadingIcon } from "@/lib/icons";
@@ -42,9 +42,10 @@ import { sitePath } from "@/lib/site-url";
             {
                 site_config.introduction.socialItems &&
                     site_config.introduction.socialItems.map((item) => (
-                        <a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={item.type}>
-                            <span class="flex size-8 items-center justify-center rounded-full border border-neutral-500 bg-neutral-600 text-neutral-50 animation hover:border-2 hover:border-neutral-500 hover:bg-neutral-950 hover:text-white dark:border-neutral-400 dark:bg-neutral-300 dark:text-neutral-800 dark:hover:border-neutral-400 dark:hover:bg-white dark:hover:text-black">
-                                <SocialIcon type={item.type as siteConfig["introduction"]["socialItems"][number]["type"]} className="size-4" />
+                        <a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={item.type} class="group">
+                            <span class="flex size-8 items-center justify-center rounded-full border border-neutral-500 bg-neutral-600 text-neutral-50 animation hover:border-neutral-500 hover:bg-neutral-950 hover:text-white dark:border-neutral-400 dark:bg-neutral-300 dark:text-neutral-800 dark:hover:border-neutral-400 dark:hover:bg-white dark:hover:text-black">
+                                <RiTwitterXLine className="size-4 group-hover:hidden" />
+                                <RiTwitterXFill className="size-4 hidden group-hover:block" />
                             </span>
                         </a>
                     ))
