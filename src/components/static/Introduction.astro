@@ -47,9 +47,12 @@ import { Tilt } from "../client/Tilt";
                     ))
             }
         </div>
-        <ScrambledText radius={60} className="text-lg leading-relaxed text-secondary-foreground/80 py-6" client:load>
-            {site_config.introduction.description}
-        </ScrambledText>
+        <ScrambledText
+            radius={60}
+            className="text-lg leading-relaxed text-secondary-foreground/80 py-6"
+            paragraphs={site_config.introduction.description.split(/\n\s*\n/)}
+            client:load
+        />
         <div class="flex gap-3">
             {
                 site_config.introduction.ctaItems &&
