@@ -52,7 +52,7 @@ import { sitePath } from "@/lib/site-url";
         </div>
         <ScrambledText
             radius={60}
-            className="text-lg leading-relaxed text-secondary-foreground/80 py-6 md:-translate-y-8"
+            className="text-lg leading-relaxed text-secondary-foreground/80 py-6 md:-translate-y-8 text-justify [text-align-last:left] [text-justify:inter-word] [word-break:normal] [overflow-wrap:normal] [hyphens:none]"
             paragraphs={site_config.introduction.description.split(/\n\s*\n/)}
             client:load
         />
