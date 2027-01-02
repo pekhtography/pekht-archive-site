@@ -32,7 +32,8 @@ const ScrambledText: React.FC<ScrambledTextProps> = ({
 
     const splits = Array.from(rootRef.current.querySelectorAll("p")).map((paragraph) =>
       SplitText.create(paragraph, {
-        type: "chars",
+        type: "words,chars",
+        wordsClass: "inline-block",
         charsClass: "inline-block will-change-transform",
       }),
     );
