@@ -154,16 +154,39 @@ function LeadLineExcerpt({ text }: { text: string }) {
       };
 
       prepareProbe(leadProbe);
-      prepareProbe(continuationProbe);
 
-      const fits = (probe: HTMLSpanElement, candidate: string) => {
-        probe.textContent = candidate;
-        return probe.getBoundingClientRect().width <= width + 0.5;
+      // The lead occupies the first preview line. Measure the continuation
+      // as a normal wrapping block so it can use the two remaining lines.
+      Object.assign(continuationProbe.style, {
+        position: "absolute",
+        left: "-100000px",
+        top: "0",
+        display: "block",
+        width: `${width}px`,
+        maxWidth: `${width}px`,
+        height: "auto",
+        maxHeight: "none",
+        overflow: "visible",
+        whiteSpace: "normal",
+        wordBreak: "normal",
+        overflowWrap: "normal",
+        hyphens: "none",
+        visibility: "hidden",
+        pointerEvents: "none",
+      });
+
+      const fitsLead = (candidate: string) => {
+        leadProbe.textContent = candidate;
+        return leadProbe.getBoundingClientRect().width <= width + 0.5;
+      };
+      const fitsContinuation = (candidate: string) => {
+        continuationProbe.textContent = candidate;
+        return continuationProbe.getBoundingClientRect().height <= 40.5;
       };
 
       let leadCount = 0;
       for (let count = 1; count <= words.length; count += 1) {
-        if (!fits(leadProbe, words.slice(0, count).join(" "))) break;
+        if (!fitsLead(words.slice(0, count).join(" "))) break;
         leadCount = count;
       }
 
@@ -178,33 +201,23 @@ function LeadLineExcerpt({ text }: { text: string }) {
 
       if (remainingWords.length > 0) {
         let continuationCount = 0;
+
+        // Fit as many complete words as possible into two wrapped lines.
+        // When truncation is needed, include the ellipsis in the measurement.
         for (let count = 1; count <= remainingWords.length; count += 1) {
           const candidate = remainingWords.slice(0, count).join(" ");
-          if (!fits(continuationProbe, candidate)) break;
+          const hasMore = count < remainingWords.length;
+          if (!fitsContinuation(hasMore ? `${candidate}…` : candidate)) break;
           continuationCount = count;
         }
 
-        // Reserve room for the final ellipsis only when more source text remains.
-        if (continuationCount < remainingWords.length) {
-          while (
-            continuationCount > 0 &&
-            !fits(
-              continuationProbe,
-              `${remainingWords.slice(0, continuationCount).join(" ")}…`,
-            )
-          ) {
-            continuationCount -= 1;
-          }
-          nextHasMore = true;
-        }
-
-        if (continuationCount === 0 && remainingWords.length > 0) {
-          // Keep the first continuation word intact even in an exceptionally
-          // narrow card; it must never be reduced to a fragment.
+        if (continuationCount === 0) {
+          // Preserve the first continuation word intact in exceptionally
+          // narrow cards rather than shortening it character by character.
           continuationCount = 1;
-          nextHasMore = continuationCount < remainingWords.length;
         }
 
+        nextHasMore = continuationCount < remainingWords.length;
         nextContinuation = remainingWords.slice(0, continuationCount).join(" ");
       }
 
@@ -238,7 +251,7 @@ function LeadLineExcerpt({ text }: { text: string }) {
         {lead}
       </span>
       {continuation && (
-        <span className="block text-sm leading-5 text-muted-foreground">
+        <span className="block max-h-10 overflow-hidden text-sm leading-5 text-muted-foreground">
           {continuation}{hasMore ? "…" : ""}
         </span>
       )}
