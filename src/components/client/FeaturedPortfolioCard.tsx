@@ -64,7 +64,7 @@ export function FeaturedPortfolioCard({
       title: selected.journal.data.title,
       description: selected.journal.data.description,
       image: sitePath(selected.journal.previewImage),
-      tags: selected.journal.data.tags,
+      tags: selected.journal.data.tags.filter((tag) => tag.toLowerCase() !== "archive"),
     },
     selected.archive && {
       key: selected.archive.id,
@@ -98,7 +98,7 @@ export function FeaturedPortfolioCard({
           <div className="p-4 bg-muted group-hover:bg-card animation z-10">
             <span className="text-xs uppercase tracking-wider text-muted-foreground">{item.label}</span>
             <span className="mt-2 text-xl font-medium leading-snug text-foreground/90 group-hover:text-foreground/90 animation line-clamp-1">{item.title}</span>
-            <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{item.description}</p>
+            <p className="mt-1 text-sm text-muted-foreground line-clamp-2 [word-break:normal] [overflow-wrap:normal] [hyphens:none]">{item.description}</p>
 
             {item.tags && item.tags.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mt-3">
