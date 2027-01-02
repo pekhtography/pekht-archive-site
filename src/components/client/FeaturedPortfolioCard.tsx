@@ -113,7 +113,7 @@ function WordSafeExcerpt({ text }: { text: string }) {
  * continuation keeps the existing excerpt typography. Each line is measured
  * independently so truncation can only happen after a complete word.
  */
-function LeadLineExcerpt({ text }: { text: string }) {
+function LeadLineExcerpt({ text, continuationLines = 1 }: { text: string; continuationLines?: 1 | 2 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const leadProbeRef = useRef<HTMLSpanElement>(null);
   const continuationProbeRef = useRef<HTMLSpanElement>(null);
@@ -174,7 +174,7 @@ function LeadLineExcerpt({ text }: { text: string }) {
       };
       const fitsContinuation = (candidate: string) => {
         continuationProbe.textContent = candidate;
-        return continuationProbe.scrollHeight <= 41;
+        return continuationProbe.scrollHeight <= continuationLines * 20 + 1;
       };
 
       let leadCount = 0;
@@ -254,7 +254,7 @@ function LeadLineExcerpt({ text }: { text: string }) {
         {lead}
       </span>
       {continuation && (
-        <span className="block h-10 max-h-10 overflow-hidden text-sm leading-5 text-muted-foreground">
+        <span className="block overflow-hidden text-sm leading-5 text-muted-foreground" style={{ maxHeight: `${continuationLines * 20}px` }}>
           {continuation}{hasMore ? "…" : ""}
         </span>
       )}
@@ -340,8 +340,10 @@ export function FeaturedPortfolioCard({
                 <span className="mt-2 text-xl font-medium leading-snug text-foreground/90 group-hover:text-foreground/90 animation line-clamp-1">{item.title}</span>
                 <WordSafeExcerpt text={item.description} />
               </>
+            ) : item.label === "ARCHIVE" ? (
+              <LeadLineExcerpt text={item.description} continuationLines={2} />
             ) : (
-              <LeadLineExcerpt text={item.description} />
+              <LeadLineExcerpt text={item.description} continuationLines={1} />
             )}
 
             {item.tags && item.tags.length > 0 && (
