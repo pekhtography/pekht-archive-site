@@ -9,7 +9,7 @@ import { Tilt } from "../client/Tilt";
 import { sitePath } from "@/lib/site-url";
 ---
 
-<section class="flex flex-col md:flex-row items-center md:items-start justify-center gap-6 md:gap-4 bg-background border border-border p-6">
+<section class="flex flex-col md:flex-row items-center justify-center gap-6 bg-background border border-border p-6">
     <div class="min-w-0 md:flex-1">
         <div class="flex cursor-default gap-3 select-none">
             {
@@ -52,7 +52,7 @@ import { sitePath } from "@/lib/site-url";
         </div>
         <ScrambledText
             radius={60}
-            className="text-lg leading-relaxed text-secondary-foreground/80 py-6"
+            className="text-lg leading-relaxed text-secondary-foreground/80 py-6 md:-translate-y-6"
             paragraphs={site_config.introduction.description.split(/\n\s*\n/)}
             client:load
         />
