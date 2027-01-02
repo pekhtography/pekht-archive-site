@@ -155,10 +155,26 @@ function LeadLineExcerpt({ text }: { text: string }) {
 
       prepareProbe(leadProbe);
       prepareProbe(continuationProbe);
+      Object.assign(continuationProbe.style, {
+        display: "block",
+        width: `${width}px`,
+        maxWidth: `${width}px`,
+        whiteSpace: "normal",
+        lineHeight: "20px",
+        height: "auto",
+        maxHeight: "none",
+        overflow: "visible",
+        overflowWrap: "normal",
+        wordBreak: "normal",
+      });
 
       const fits = (probe: HTMLSpanElement, candidate: string) => {
         probe.textContent = candidate;
         return probe.getBoundingClientRect().width <= width + 0.5;
+      };
+      const fitsContinuation = (candidate: string) => {
+        continuationProbe.textContent = candidate;
+        return continuationProbe.scrollHeight <= 41;
       };
 
       let leadCount = 0;
@@ -180,16 +196,16 @@ function LeadLineExcerpt({ text }: { text: string }) {
         let continuationCount = 0;
         for (let count = 1; count <= remainingWords.length; count += 1) {
           const candidate = remainingWords.slice(0, count).join(" ");
-          if (!fits(continuationProbe, candidate)) break;
+          if (!fitsContinuation(candidate)) break;
           continuationCount = count;
         }
 
-        // Reserve room for the final ellipsis only when more source text remains.
+        // The continuation may occupy two full lines. Reserve the ellipsis
+        // inside those same two lines whenever the source text is truncated.
         if (continuationCount < remainingWords.length) {
           while (
             continuationCount > 0 &&
-            !fits(
-              continuationProbe,
+            !fitsContinuation(
               `${remainingWords.slice(0, continuationCount).join(" ")}…`,
             )
           ) {
@@ -238,7 +254,7 @@ function LeadLineExcerpt({ text }: { text: string }) {
         {lead}
       </span>
       {continuation && (
-        <span className="block text-sm leading-5 text-muted-foreground">
+        <span className="block h-10 max-h-10 overflow-hidden text-sm leading-5 text-muted-foreground">
           {continuation}{hasMore ? "…" : ""}
         </span>
       )}
