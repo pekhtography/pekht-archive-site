@@ -20,10 +20,6 @@ function pickRandom<T>(items: T[]): T | null {
   return items[Math.floor(Math.random() * items.length)];
 }
 
-function archiveExcerpt(body: string) {
-  return body.replace(/#\w+/g, "").replace(/\s+/g, " ").trim();
-}
-
 /**
  * Existing two-line excerpt used by PORTFOLIO.
  * Keep its presentation and behavior unchanged.
@@ -297,7 +293,7 @@ export function FeaturedPortfolioCard({
       href: sitePath(`/archive/${selected.archive.id}`),
       label: "ARCHIVE",
       title: selected.archive.data.title,
-      description: archiveExcerpt(selected.archive.body),
+      description: selected.archive.body,
       image: sitePath(selected.archive.data.image),
       tags: selected.archive.data.hashtags,
     },
