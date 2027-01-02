@@ -233,7 +233,7 @@ function LeadLineExcerpt({ text, continuationLines = 1 }: { text: string; contin
     const observer = new ResizeObserver(updateExcerpt);
     observer.observe(container);
     return () => observer.disconnect();
-  }, [text]);
+  }, [text, continuationLines]);
 
   return (
     <div
@@ -343,7 +343,7 @@ export function FeaturedPortfolioCard({
             ) : item.label === "ARCHIVE" ? (
               <LeadLineExcerpt text={item.description} continuationLines={2} />
             ) : (
-              <LeadLineExcerpt text={item.description} continuationLines={1} />
+              <LeadLineExcerpt text={item.description} continuationLines={2} />
             )}
 
             {item.tags && item.tags.length > 0 && (
