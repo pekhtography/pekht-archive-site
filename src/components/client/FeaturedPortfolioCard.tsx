@@ -25,10 +25,8 @@ function archiveExcerpt(body: string) {
 }
 
 /**
- * Limits an excerpt to two lines without ever cutting a word in half.
- * The hidden measuring element uses the same typography and width as the
- * visible paragraph, so the ellipsis is added after the last complete word
- * that fits.
+ * Existing two-line excerpt used by PORTFOLIO.
+ * Keep its presentation and behavior unchanged.
  */
 function WordSafeExcerpt({ text }: { text: string }) {
   const paragraphRef = useRef<HTMLParagraphElement>(null);
@@ -113,6 +111,145 @@ function WordSafeExcerpt({ text }: { text: string }) {
   );
 }
 
+/**
+ * JOURNAL and ARCHIVE use one continuous source text:
+ * its first complete line is styled like the former card title, and the
+ * continuation keeps the existing excerpt typography. Each line is measured
+ * independently so truncation can only happen after a complete word.
+ */
+function LeadLineExcerpt({ text }: { text: string }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const leadProbeRef = useRef<HTMLSpanElement>(null);
+  const continuationProbeRef = useRef<HTMLSpanElement>(null);
+  const [lead, setLead] = useState("");
+  const [continuation, setContinuation] = useState("");
+  const [hasMore, setHasMore] = useState(false);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    const leadProbe = leadProbeRef.current;
+    const continuationProbe = continuationProbeRef.current;
+    if (!container || !leadProbe || !continuationProbe) return;
+
+    const updateExcerpt = () => {
+      const width = container.clientWidth;
+      if (!width) return;
+
+      const words = text.trim().split(/\s+/u).filter(Boolean);
+      if (words.length === 0) {
+        setLead("");
+        setContinuation("");
+        setHasMore(false);
+        return;
+      }
+
+      const prepareProbe = (probe: HTMLSpanElement) => {
+        Object.assign(probe.style, {
+          position: "absolute",
+          left: "-100000px",
+          top: "0",
+          display: "inline-block",
+          width: "max-content",
+          maxWidth: "none",
+          whiteSpace: "nowrap",
+          visibility: "hidden",
+          pointerEvents: "none",
+        });
+      };
+
+      prepareProbe(leadProbe);
+      prepareProbe(continuationProbe);
+
+      const fits = (probe: HTMLSpanElement, candidate: string) => {
+        probe.textContent = candidate;
+        return probe.getBoundingClientRect().width <= width + 0.5;
+      };
+
+      let leadCount = 0;
+      for (let count = 1; count <= words.length; count += 1) {
+        if (!fits(leadProbe, words.slice(0, count).join(" "))) break;
+        leadCount = count;
+      }
+
+      // Never split a word. A single unusually long first token is still
+      // displayed intact rather than being shortened character by character.
+      if (leadCount === 0) leadCount = 1;
+
+      const nextLead = words.slice(0, leadCount).join(" ");
+      const remainingWords = words.slice(leadCount);
+      let nextContinuation = "";
+      let nextHasMore = false;
+
+      if (remainingWords.length > 0) {
+        let continuationCount = 0;
+        for (let count = 1; count <= remainingWords.length; count += 1) {
+          const candidate = remainingWords.slice(0, count).join(" ");
+          if (!fits(continuationProbe, candidate)) break;
+          continuationCount = count;
+        }
+
+        // Reserve room for the final ellipsis only when more source text remains.
+        if (continuationCount < remainingWords.length) {
+          while (
+            continuationCount > 0 &&
+            !fits(
+              continuationProbe,
+              `${remainingWords.slice(0, continuationCount).join(" ")}…`,
+            )
+          ) {
+            continuationCount -= 1;
+          }
+          nextHasMore = true;
+        }
+
+        if (continuationCount === 0 && remainingWords.length > 0) {
+          // Keep the first continuation word intact even in an exceptionally
+          // narrow card; it must never be reduced to a fragment.
+          continuationCount = 1;
+          nextHasMore = continuationCount < remainingWords.length;
+        }
+
+        nextContinuation = remainingWords.slice(0, continuationCount).join(" ");
+      }
+
+      setLead(nextLead);
+      setContinuation(nextContinuation);
+      setHasMore(nextHasMore);
+    };
+
+    updateExcerpt();
+    const observer = new ResizeObserver(updateExcerpt);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [text]);
+
+  return (
+    <div
+      ref={containerRef}
+      className="relative mt-2 [word-break:normal] [overflow-wrap:normal] [hyphens:none]"
+    >
+      <span
+        ref={leadProbeRef}
+        aria-hidden="true"
+        className="text-xl font-medium leading-snug text-foreground/90"
+      />
+      <span
+        ref={continuationProbeRef}
+        aria-hidden="true"
+        className="text-sm leading-5 text-muted-foreground"
+      />
+      <span className="block text-xl font-medium leading-snug text-foreground/90">
+        {lead}
+      </span>
+      {continuation && (
+        <span className="block text-sm leading-5 text-muted-foreground">
+          {continuation}{hasMore ? "…" : ""}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function FeaturedPortfolioCard({
   items,
   journalItems,
@@ -186,8 +323,14 @@ export function FeaturedPortfolioCard({
 
           <div className="p-4 bg-muted group-hover:bg-card animation z-10">
             <span className="text-xs uppercase tracking-wider text-muted-foreground">{item.label}</span>
-            <span className="mt-2 text-xl font-medium leading-snug text-foreground/90 group-hover:text-foreground/90 animation line-clamp-1">{item.title}</span>
-            <WordSafeExcerpt text={item.description} />
+            {item.label === "PORTFOLIO" ? (
+              <>
+                <span className="mt-2 text-xl font-medium leading-snug text-foreground/90 group-hover:text-foreground/90 animation line-clamp-1">{item.title}</span>
+                <WordSafeExcerpt text={item.description} />
+              </>
+            ) : (
+              <LeadLineExcerpt text={item.description} />
+            )}
 
             {item.tags && item.tags.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mt-3">
